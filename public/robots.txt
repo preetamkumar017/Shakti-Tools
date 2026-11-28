@@ -1,0 +1,6 @@
+# Shakti Tools is a public, static site with no admin area or API to hide.
+User-agent: *
+Allow: /
+
+# Add once the production domain is final:
+# Sitemap: https://YOUR-DOMAIN/sitemap.xml

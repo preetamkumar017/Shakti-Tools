@@ -1,97 +1,79 @@
-# ⚡ Shakti Tools — All-in-One Daily Business Tools Suite (React)
+# Shakti Tools — Daily Business & Banking Tools (React)
 
-A modern, high-precision **Daily Business & Banking Tools Suite** built with **React** and **Vite**, specially designed for Indian MSMEs, enterprises, shop owners, accountants, and office managers.
+A suite of Indian business tools that runs **entirely in the browser**: no backend, no
+accounts, no uploads. Built with React 19 and Vite 6 and deployed as static files on Hostinger.
 
----
+## Tools
 
-## 🛠️ Included Tools (8 Complete Business Tools)
+| Tool | Route | Notes |
+|---|---|---|
+| Dashboard | `#/` | Overview of all tools |
+| Cheque Printer (CTS-2010) | `#/cheque` | 30+ bank layouts, mm-precise drag/nudge, calibration test sheet, cheque register (CSV). Blocks printing on invalid amount/date/payee; warns on stale or post-dated cheques. |
+| Cash Receipt / Payment Voucher | `#/receipt` | Revenue-stamp box, amount in words |
+| GST & Margin Calculator | `#/calculator` | Add/remove GST (CGST+SGST or IGST), margin vs markup |
+| Number to Words & Cash Counter | `#/converter` | Indian numbering (lakh/crore), denomination tally |
+| Bank Statement Converter | `#/bank-statement` | PDF → reviewed transactions → Excel/CSV/TallyPrime XML (beta). See `docs/bank-statement/`. |
+| GST Tax Invoice | `#/invoice` | All 38 GST state/UT codes, GSTIN check-digit validation, UTGST, paise-exact totals |
+| Quotation / Estimate | `#/quotation` | |
+| Delivery Challan | `#/challan` | |
+| Salary Slip | `#/salary` | Amounts are entered manually (attendance is informational) |
+| Privacy & your data / Terms | `#/privacy`, `#/terms` | Includes "delete all saved data" |
 
-### 1. 🖋️ Universal Bank Cheque Printing Tool (CTS-2010)
-- **Millimeter Precision Layouts:** Pre-configured dimensions and coordinates for 30+ Indian Banks:
-  - 12 Public Sector Banks (SBI, PNB, BOB, Canara, Union, BOI, etc.)
-  - 14 Private Sector Banks (HDFC, ICICI, Axis, Kotak, IndusInd, Yes Bank, etc.)
-  - Small Finance Banks & MNC Banks (AU Small Finance, Standard Chartered, HSBC, etc.)
-  - Custom / Cooperative Banks
-- **Interactive Drag-and-Drop WYSIWYG Canvas Studio:**
-  - Micro-nudge coordinates by +/- 0.5mm or +/- 0.2mm.
-  - Dedicated **Date Box Inspector** with **Only Year Text Shift** fine-tuning.
-- **Smart Indian Number-to-Words Auto-Converter:** Lakhs, Crores, Rupees, Paise, and 'Only'.
-- **Security Markings:** `A/C PAYEE ONLY`, `NOT NEGOTIABLE`, and strikeout `OR BEARER`.
-- **Zero-Waste Calibration Sheet:** Test print on plain A4 before using real cheque leaves.
-- **Cheque Register & CSV Export:** Local storage log of all printed cheques.
+### How data is handled
+- Everything is processed on the user's device. Bank statement PDFs and passwords never leave it.
+- Each tool autosaves to `localStorage` (keys prefixed `shakti_tools_`). This is **not encrypted**. Every tool has a **Clear** button, and the Privacy page can delete everything at once.
+- Saved data is merged over current defaults when it loads, so corrupt or old data can't crash a tool (`src/utils/safeStorage.js`).
+- No analytics, no cookies, no third-party requests (fonts are self-hosted).
 
-### 2. 🧾 GST Tax Invoice Generator
-- Full B2B / B2C Indian GST Tax Invoice maker.
-- Seller & Buyer GSTIN, PAN, State Code detection.
-- Auto-switch between **Intra-State (CGST + SGST)** and **Inter-State (IGST)** based on buyer & seller states.
-- Itemized goods/services table with HSN/SAC codes, quantity, units, rates, discounts, and GST slabs (0%, 5%, 12%, 18%, 28%).
-- Bank account details for RTGS/NEFT/UPI payment.
-- Terms & Conditions and Authorized Signatory seal.
-- Direct **Print / Save PDF** ready A4 layout.
+### Money and date rules
+- All money is calculated in **integer paise** (`src/utils/gstMath.js`). GST is computed per line, CGST and SGST are each rounded to the paisa, and the grand total is rounded to the rupee.
+- GST slabs follow the **Sep-2025 rationalisation**: 0 / 5 / 18 / 40 %, plus special rates of 0.25 % and 3 %. The old 12 % and 28 % rates are still selectable as "legacy". **Check rates against current CBIC notifications.**
+- Dates use the device's local calendar (`src/utils/dates.js`), never `toISOString()`, which gives the UTC date and is wrong in IST before 05:30. Printed documents use DD/MM/YYYY.
 
-### 3. 💰 Cash Receipt & Payment Voucher Maker
-- Dual mode: **Cash Receipt (रसीद)** and **Payment Voucher (भुगतान वाउचर)**.
-- Official receipt numbering and date tracking.
-- Payment modes: Cash, Cheque, UPI, NEFT/RTGS with reference/UTR numbers.
-- Classical Indian **Revenue Stamp** box (₹1 Revenue Stamp border).
-- Receiver, Accountant, and Authorized Signatory sign-off blocks.
+## Development
 
-### 4. 📑 Salary Slip / Monthly Payslip Generator
-- Standard corporate Indian monthly payslip layout.
-- Attendance summary: Total Days, Working Days, Present Days, Paid Leaves, LOP.
-- Two-column financial breakdown:
-  - **Earnings:** Basic Salary, HRA, Conveyance, Special Allowance, Overtime/Incentives.
-  - **Deductions:** Employee Provident Fund (EPF), ESIC, Professional Tax (PT), TDS, Advance Recovery.
-- Auto Net Salary in figures and Indian words.
-- Employer and Employee signature blocks.
+Requires Node 22+ (`.nvmrc` pins 24).
 
-### 5. 📋 Commercial Quotation & Estimate Generator
-- Formal B2B quotation and price estimate maker.
-- Scope of work / product deliverables with unit rates, GST, and totals.
-- Commercial terms: Ex-works, delivery timeline, payment terms, warranty period.
-- Dual approval blocks: Vendor Signatory and Client Acceptance signature.
-
-### 6. 🚚 Delivery Challan & Dispatch Note
-- Goods dispatch slip & gate pass.
-- Transport tracking: Transporter Name, Vehicle No, E-Way Bill No, LR/GR No, PO No.
-- Itemized package description, HSN, quantity dispatched, and packaging details (crates, boxes, drums).
-- 3-party sign off: Prepared By, Driver / Transporter, and Receiver (Goods Received in Good Condition).
-
-### 7. 🧮 GST & Commercial Profit Margin Calculator
-- **Add GST:** Base Amount + Rate% = CGST + SGST + Final Payable Gross.
-- **Extract / Remove GST:** MRP / Gross Amount - Rate% = Net Base Price + Embedded GST.
-- **Profit Margin & Markup:** Cost Price + Target % = Selling Price and Gross Profit analysis.
-- Quick 1-click GST rate buttons: 0%, 5%, 12%, 18%, 28%.
-
-### 8. 🔤 Number to Indian Words & Cash Till Counter
-- Instant number to Indian words converter for banking, RTGS/NEFT slips, and accounting software.
-- Cheque 2-line split preview with character counters.
-- **Cash Denomination Counter:** Daily cash closing register counter for ₹500, ₹200, ₹100, ₹50, ₹20, ₹10, ₹5, ₹2, ₹1 notes.
-- 1-click "Copy Cash Closing Slip" to clipboard.
-
----
-
-## 🚀 Getting Started
-
-### 1. Run in Development Mode:
 ```bash
-npm run dev
-```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### 2. Create Minified / Obfuscated Production Build:
-```bash
-npm run build
-```
-The protected, minified bundle will be generated in the `dist/` directory.
-
-### 3. Preview Production Build:
-```bash
-npm run preview
+npm ci                 # install exact locked versions
+npm run dev            # http://localhost:5173 (localhost only; add `-- --host` to test on a phone)
+npm run lint           # ESLint (React, hooks, jsx-a11y)
+npm test               # unit tests (node:test) — tests/
+npm run build          # production build → dist/
+npm run preview        # serve dist/ on :4173 with the production security headers
+npm run test:e2e       # Playwright against the preview server (first time: npx playwright install chromium)
+npm run format         # Prettier (not yet applied repo-wide, see MAINTENANCE.md)
+./build.sh             # npm ci + lint + unit tests + build + sanity checks
 ```
 
----
+There are **no environment variables**. The app has no secrets or configuration, so there is no `.env` or `.env.example`.
 
-## 🔒 Code Protection
+### Project layout
+```
+src/
+  App.jsx                 shell, hash routing, cheque printer state, print handling
+  components/             one file per tool; ui/ holds shared dialogs, toasts and document parts
+  hooks/usePersistentState.js
+  utils/                  wordsConverter, gstMath, gstStates, dates, chequeValidation,
+                          safeStorage, print, presets (bank layouts), storage (cheque register)
+  utils/bankStatement/    PDF extraction, parsers, validation, exporters
+  styles/                 index.css, print.css, fonts.css
+tests/                    unit tests (core/ and bank-statement/)
+e2e/                      Playwright specs (routes, CSP, printing, storage recovery, PDF flow, axe)
+public/.htaccess          Apache/LiteSpeed: HTTPS, SPA fallback, caching, security headers
+```
 
-Built with React and Vite. When built with `npm run build`, all component code, presets, and logic are bundled, minified, and obfuscated in `dist/`, making it impossible for regular visitors to copy source files directly.
+## Deployment
+Push or merge to `main`. GitHub Actions runs lint, tests and build, then commits `dist/` to the
+`hostinger-deploy` branch, which the server pulls. See [DEPLOYMENT.md](DEPLOYMENT.md).
+CI on every branch and PR: `.github/workflows/ci.yml`.
+
+Also see: [BACKUP.md](BACKUP.md), [MAINTENANCE.md](MAINTENANCE.md), [AUDIT_REPORT.md](AUDIT_REPORT.md).
+
+## Licences
+Application code: all rights reserved (no open-source licence granted). Third-party:
+React and Vite (MIT), pdf.js (Apache-2.0), SheetJS Community Edition (Apache-2.0), Inter, Outfit and
+JetBrains Mono fonts via @fontsource (SIL OFL 1.1). All of these allow commercial closed-source use.
+
+Note: minification is **not** code protection. The shipped JavaScript can be read by anyone.
+Don't put anything secret in the front-end.
