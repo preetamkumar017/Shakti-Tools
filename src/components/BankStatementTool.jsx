@@ -6,6 +6,7 @@ import TransactionTable from './bank-statement/TransactionTable';
 import ExportPanel from './bank-statement/ExportPanel';
 import BankStatementHistory from './bank-statement/BankStatementHistory';
 import BankStatementPrintReport from './bank-statement/BankStatementPrintReport';
+import TallyExport from './bank-statement/TallyExport';
 import { extractPdfText, PdfPasswordError, ScannedPdfError, InvalidPdfError } from '../utils/bankStatement/pdfExtractor.js';
 import { processStatement, StatementProcessingError } from '../utils/bankStatement/processStatement.js';
 import { validateStatement } from '../utils/bankStatement/balanceValidator.js';
@@ -355,6 +356,14 @@ export default function BankStatementTool() {
                 onDownloadOriginal={handleDownloadOriginal}
               />
             </div>
+            <TallyExport
+              transactions={exportList}
+              statusById={validation.byId}
+              statementStatus={validation.statementStatus}
+              bankShortName={data.statement.bankShortName}
+              fileBase={baseFileName()}
+              onMessage={(text) => flash(text)}
+            />
             <TransactionTable
               transactions={data.transactions}
               validation={validation}

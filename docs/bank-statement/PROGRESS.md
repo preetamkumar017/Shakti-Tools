@@ -37,7 +37,13 @@ Engine fixes these samples exposed (all generic, no bank-specific rules):
 
 Parser status: **HDFC, IndusInd verified** (one statement each); **BOB verified only for the loan-account history layout**. SBI, PNB, ICICI remain unverified. `PARSER_VERSION` is now 1.1.0.
 
+## M12 — TallyPrime XML export (BETA, 2026-11-28)
+- `exporters/tallyXmlExporter.js` + `bank-statement/TallyExport.jsx`: Tally XML import envelope; withdrawal → Payment (counter Dr / bank Cr), deposit → Receipt (bank Dr / counter Cr); keyword → ledger rules; failed rows skipped; optional ledger-masters XML (default ledgers under "Suspense A/c"); output is pure ASCII (non-ASCII as numeric references).
+- Tests: 6 new unit tests (escaping, signs, balanced vouchers, well-formed XML, rules, masters). Browser: 9 vouchers downloaded from the synthetic statement; settings store only ledger names.
+- **Not yet imported into a real TallyPrime company.** Labelled Beta in the UI. Contra vouchers and bank allocation / BRS dates are not generated.
+
 ## Pending
+- [ ] Import the Tally XML into a TallyPrime test company. Record the release and the result, then remove the Beta label or fix the format from Tally's error message.
 - [ ] Real statement samples for SBI, PNB, ICICI, and a BOB savings/current statement.
 - [ ] Bank-specific Tally import adapters — only after testing with a real TallyPrime release.
 - [ ] OCR for scanned PDFs (Tesseract.js) — not started; scanned PDFs are detected and rejected.

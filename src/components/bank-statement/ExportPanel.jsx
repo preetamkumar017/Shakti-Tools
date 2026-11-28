@@ -45,7 +45,7 @@ export default function ExportPanel({ exportCount, totalCount, hasOriginalPdf, b
               <li>The generic Excel/CSV files from this tool are <em>not</em> claimed to be accepted by that import. Use them for review, manual entry or other software.</li>
               <li>Menu names and supported formats differ between TallyPrime releases. Check Tally’s official help for your release.</li>
             </ol>
-            <p style={{ marginTop: 8 }}>Bank-specific Tally-ready exports will be added only after they are tested with a real TallyPrime release.</p>
+            <p style={{ marginTop: 8 }}><strong>Option C — TallyPrime XML vouchers (Beta):</strong> use the “TallyPrime XML Export” card below to create Payment/Receipt vouchers in Tally’s XML import format. Not yet verified in TallyPrime, so test it in a test company first.</p>
           </div>
         </details>
       </div>
