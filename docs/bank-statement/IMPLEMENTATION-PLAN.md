@@ -27,7 +27,7 @@ Starting commit: `f062a624736ce600361de52535c4a9822a46e0c4` (main)
 | File | Change |
 |---|---|
 | `src/components/Sidebar.jsx` | Add `bank-statement` entry to `TOOLS_CONFIG`; hub badge count derived from config instead of hard-coded "8 Tools". |
-| `src/App.jsx` | Import + render `<BankStatementTool />` for `activeTool === 'bank-statement'`. |
+| `src/App.jsx` | Lazy-import (`React.lazy` + `Suspense`) and render `<BankStatementTool />` for `activeTool === 'bank-statement'` so the main bundle stays the same size. |
 | `src/components/DashboardView.jsx` | Add `toolDetails['bank-statement']` card; derive category counts and "N Ready Tools" from the list. |
 | `src/styles/index.css` | Append a `Bank Statement Converter` section (`.bs-*` classes) using existing tokens. |
 | `src/styles/print.css` | Append `.bs-print-root` report rules (A4 portrait, repeating table headers). |
@@ -38,7 +38,7 @@ Starting commit: `f062a624736ce600361de52535c4a9822a46e0c4` (main)
 
 ```
 src/components/BankStatementTool.jsx
-src/components/bank-statement/
+src/components/bank-statement/   (ValidationPanel.jsx implements the "TransactionReview" panel)
   BankStatementUpload.jsx      upload, password, bank choice, progress
   BankStatementSummary.jsx     statement summary stats
   ValidationPanel.jsx          balance checks, warnings, unparsed lines

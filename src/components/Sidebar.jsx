@@ -6,6 +6,7 @@ export const TOOLS_CONFIG = [
   { id: 'receipt', name: 'Cash Receipt Maker', icon: '💰', section: 'banking', badge: 'Ready' },
   { id: 'calculator', name: 'GST & Margin Calc', icon: '🧮', section: 'banking', badge: 'Ready' },
   { id: 'converter', name: 'Number Words & Till', icon: '🔤', section: 'banking', badge: 'Ready' },
+  { id: 'bank-statement', name: 'Bank Statement Converter', icon: '🏦', section: 'banking', badge: 'NEW' },
 
   { id: 'invoice', name: 'GST Tax Invoice', icon: '🧾', section: 'commercial', badge: 'Ready' },
   { id: 'quotation', name: 'Quotation / Estimate', icon: '📋', section: 'commercial', badge: 'Ready' },
@@ -51,7 +52,7 @@ export default function Sidebar({
                 <span className="nav-icon">🏠</span>
                 <span>Dashboard Overview</span>
                 <span className={`nav-badge ${activeTool === 'dashboard' ? 'badge-active' : ''}`}>
-                  8 Tools
+                  {TOOLS_CONFIG.filter((t) => t.section !== 'main').length} Tools
                 </span>
               </a>
             </li>

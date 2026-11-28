@@ -109,3 +109,85 @@
     break-inside: avoid;
   }
 }
+
+/* ==========================================
+   3. BANK STATEMENT CONVERTER REPORTS (A4 portrait)
+   The @page size is injected at print time by BankStatementTool so that a
+   cheque @page left over from the cheque printer cannot affect these reports.
+   ========================================== */
+@media print {
+  .bs-print-root {
+    display: block !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-family: 'Inter', Arial, sans-serif !important;
+    font-size: 9.5pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .bs-print-root * {
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .bs-print-head {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+    border-bottom: 1.5pt solid #000000 !important;
+    padding-bottom: 4mm !important;
+    margin-bottom: 4mm !important;
+  }
+
+  .bs-print-head h1 { font-size: 15pt !important; font-weight: 800 !important; margin: 0 !important; }
+  .bs-print-head p { font-size: 8.5pt !important; margin: 1mm 0 0 !important; }
+
+  .bs-print-kv {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-bottom: 5mm !important;
+  }
+
+  .bs-print-kv td {
+    border: 0.5pt solid #555555 !important;
+    padding: 1.6mm 2.4mm !important;
+    vertical-align: top !important;
+  }
+
+  .bs-print-kv td:first-child { width: 42% !important; font-weight: 600 !important; }
+
+  .bs-print-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 8pt !important;
+  }
+
+  .bs-print-table thead { display: table-header-group !important; }
+  .bs-print-table tfoot { display: table-footer-group !important; }
+
+  .bs-print-table th {
+    border: 0.5pt solid #000000 !important;
+    border-bottom: 1pt solid #000000 !important;
+    padding: 1.4mm 1.6mm !important;
+    text-align: left !important;
+    font-weight: 700 !important;
+  }
+
+  .bs-print-table td {
+    border: 0.5pt solid #777777 !important;
+    padding: 1.2mm 1.6mm !important;
+    vertical-align: top !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .bs-print-table .nowrap { white-space: nowrap !important; }
+  .bs-print-table .wrap { overflow-wrap: anywhere !important; }
+
+  .bs-print-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+  .bs-print-table .num { text-align: right !important; white-space: nowrap !important; font-family: 'JetBrains Mono', 'Courier New', monospace !important; }
+
+  .bs-print-section { margin-bottom: 5mm !important; break-inside: avoid !important; }
+  .bs-print-section h2 { font-size: 11pt !important; font-weight: 700 !important; margin: 0 0 2mm !important; }
+  .bs-print-note { font-size: 7.5pt !important; margin-top: 4mm !important; border-top: 0.5pt solid #777777 !important; padding-top: 2mm !important; }
+}

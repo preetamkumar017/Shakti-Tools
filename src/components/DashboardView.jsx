@@ -89,6 +89,16 @@ export default function DashboardView({
       badge: 'Banking',
       features: ['Lakhs & Crores Words Format', 'Cheque 2-Line Split with Char Count', '₹500 to ₹1 Note Counting Tally', 'Copy Cash Closing Slip'],
       actionText: 'Count & Convert'
+    },
+    'bank-statement': {
+      category: 'banking',
+      title: 'Bank Statement Converter',
+      tagline: 'Convert bank statement PDFs into structured transaction data for accounting and Tally workflows',
+      icon: '🏦',
+      color: '#6366f1',
+      badge: 'NEW',
+      features: ['PDF to Excel / CSV, 100% Offline', 'Opening–Closing & Running Balance Checks', 'Edit, Add & Review Transactions', 'Password-Protected PDF Support'],
+      actionText: 'Convert Statement'
     }
   };
 
@@ -96,6 +106,9 @@ export default function DashboardView({
     id,
     ...info
   }));
+
+  const bankingCount = toolsList.filter(t => t.category === 'banking').length;
+  const commercialCount = toolsList.filter(t => t.category === 'commercial').length;
 
   const filteredTools = toolsList.filter(t => {
     const matchesCategory = filterCategory === 'all' || t.category === filterCategory;
@@ -149,7 +162,7 @@ export default function DashboardView({
               🛠️
             </div>
             <div>
-              <div style={{ fontSize: '20px', fontWeight: '800', color: '#ffffff' }}>8 Ready Tools</div>
+              <div style={{ fontSize: '20px', fontWeight: '800', color: '#ffffff' }}>{toolsList.length} Ready Tools</div>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Banking, GST & Commercial</div>
             </div>
           </div>
@@ -199,13 +212,13 @@ export default function DashboardView({
             className={`btn ${filterCategory === 'banking' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setFilterCategory('banking')}
           >
-            💳 Banking & Cash (4)
+            💳 Banking & Cash ({bankingCount})
           </button>
           <button
             className={`btn ${filterCategory === 'commercial' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setFilterCategory('commercial')}
           >
-            🧾 Billing & Operations (4)
+            🧾 Billing & Operations ({commercialCount})
           </button>
         </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Sidebar from './components/Sidebar';
 import TopNavbar from './components/TopNavbar';
 import ChequeForm from './components/ChequeForm';
@@ -16,6 +16,9 @@ import QuotationTool from './components/QuotationTool';
 import ChallanTool from './components/ChallanTool';
 import GstCalculatorTool from './components/GstCalculatorTool';
 import WordsConverterTool from './components/WordsConverterTool';
+
+// Loaded on demand so PDF/Excel tooling never weighs on the other tools
+const BankStatementTool = lazy(() => import('./components/BankStatementTool'));
 
 import { numberToIndianWords, splitChequeWords, formatIndianCurrency } from './utils/wordsConverter';
 import { getSavedPresets, savePreset, resetPresetToDefault } from './utils/presets';
@@ -409,6 +412,11 @@ export default function App() {
           {activeTool === 'challan' && <ChallanTool />}
           {activeTool === 'calculator' && <GstCalculatorTool />}
           {activeTool === 'converter' && <WordsConverterTool />}
+          {activeTool === 'bank-statement' && (
+            <Suspense fallback={<div className="bs-empty">Loading Bank Statement Converter…</div>}>
+              <BankStatementTool />
+            </Suspense>
+          )}
         </main>
       </div>
 
