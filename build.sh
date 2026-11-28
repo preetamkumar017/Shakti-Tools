@@ -19,7 +19,9 @@ echo "Installing dependencies..."
 npm ci
 
 if [[ "${1:-}" != "--skip-tests" ]]; then
-  echo "Running tests..."
+  echo "Linting..."
+  npm run lint
+  echo "Running unit tests..."
   npm test
 fi
 
@@ -29,4 +31,7 @@ npm run build
 test -f dist/index.html
 test -f dist/.htaccess
 
-echo "Build complete: dist/ (preview with: npm run preview)"
+test -f dist/robots.txt
+test -f dist/favicon.svg
+
+echo "Build complete: dist/ (preview with: npm run preview; end-to-end: npm run test:e2e)"

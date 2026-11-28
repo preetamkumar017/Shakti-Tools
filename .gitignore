@@ -30,3 +30,8 @@ Thumbs.db
 
 # Generated tooling output
 graphify-out/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

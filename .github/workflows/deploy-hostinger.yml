@@ -21,6 +21,7 @@ on:
       - 'package-lock.json'
       - 'vite.config.js'
       - '.github/workflows/deploy-hostinger.yml'
+      - '.nvmrc'
   workflow_dispatch:
 
 permissions:
@@ -43,12 +44,13 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version-file: .nvmrc
           cache: npm
 
-      - name: Install, test and build
+      - name: Install, lint, test and build
         run: |
           npm ci
+          npm run lint
           npm test
           npm run build
           test -f dist/index.html
