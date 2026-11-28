@@ -1,0 +1,90 @@
+name: Update Hostinger Deployment Branch
+
+# Builds Shakti Tools (static Vite + React app) and commits the build to the
+# `hostinger-deploy` branch, which the server pulls:
+#   branch root = dist/ (index.html, assets/, .htaccess from public/)
+#                 + deploy-version.txt (blocked from the web by .htaccess)
+# Point the domain's document root at the checkout of that branch.
+#
+# Each run adds one commit on top of the branch (never force-pushes), so a
+# plain `git pull` on the server always fast-forwards.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - '.github/workflows/deploy-hostinger.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Two quick pushes must not update hostinger-deploy at the same time;
+# queue them instead of cancelling, so the latest build always lands.
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+jobs:
+  update-deployment-branch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install, test and build
+        run: |
+          npm ci
+          npm test
+          npm run build
+          test -f dist/index.html
+          test -f dist/.htaccess
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Check out the deployment branch
+        run: |
+          if git ls-remote --exit-code --heads origin hostinger-deploy >/dev/null; then
+            git fetch --depth=1 origin hostinger-deploy
+            git worktree add "$RUNNER_TEMP/deploy" FETCH_HEAD
+            git -C "$RUNNER_TEMP/deploy" switch -c hostinger-deploy
+          else
+            git worktree add --detach "$RUNNER_TEMP/deploy"
+            git -C "$RUNNER_TEMP/deploy" switch --orphan hostinger-deploy
+          fi
+
+      - name: Copy build into the deployment branch
+        run: |
+          DEPLOY="$RUNNER_TEMP/deploy"
+          find "$DEPLOY" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a dist/. "$DEPLOY/"
+          # Check what is live on the server with: cat deploy-version.txt
+          echo "commit=${GITHUB_SHA::7}" > "$DEPLOY/deploy-version.txt"
+
+      - name: Commit and push
+        working-directory: ${{ runner.temp }}/deploy
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed since the last deploy."
+            exit 0
+          fi
+          git commit -m "deploy: ${GITHUB_SHA::7} from main"
+          git push origin hostinger-deploy
