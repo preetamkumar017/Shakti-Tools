@@ -60,7 +60,10 @@ export function processStatement(extracted, opts = {}) {
   const meta = parser.getStatementMetadata(extracted.fullText);
   const transactions = normalizeRawRows(result.rawRows);
 
-  // Opening/closing: printed summary first, then table B/F rows; flag disagreements.
+  // Opening/closing: printed text first, then a summary block, then table B/F rows; flag disagreements.
+  const summary = result.tableMeta.summary || {};
+  if (meta.openingBalance === null && summary.openingBalance !== undefined) meta.openingBalance = summary.openingBalance;
+  if (meta.closingBalance === null && summary.closingBalance !== undefined) meta.closingBalance = summary.closingBalance;
   let openingBalance = meta.openingBalance;
   let openingSource = openingBalance !== null ? 'statement' : 'missing';
   const tOpen = result.tableMeta.openingBalance;
@@ -78,6 +81,8 @@ export function processStatement(extracted, opts = {}) {
 
   if (!parser.verified) {
     warnings.unshift(`The ${parser.shortName} parser has not yet been verified against real ${parser.shortName} statements. Check every transaction before using the data.`);
+  } else if (parser.testedOn) {
+    warnings.unshift(`${parser.shortName} parser tested on: ${parser.testedOn}. Other ${parser.shortName} statement formats may differ — review before use.`);
   }
 
   const dates = transactions.map((t) => t.transactionDate).filter(Boolean).sort();
@@ -97,7 +102,12 @@ export function processStatement(extracted, opts = {}) {
     openingSource,
     closingBalance,
     closingSource,
-    tableTotals: result.tableMeta.totals,
+    tableTotals: summary.totalDebit !== undefined || summary.totalCredit !== undefined
+      ? { debit: summary.totalDebit ?? null, credit: summary.totalCredit ?? null }
+      : result.tableMeta.totals,
+    tableCounts: summary.drCount !== undefined || summary.crCount !== undefined
+      ? { debit: summary.drCount ?? null, credit: summary.crCount ?? null }
+      : null,
     fileName: opts.file?.name || '',
     fileSize: opts.file?.size || 0,
     pageCount: extracted.pageCount,

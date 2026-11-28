@@ -13,16 +13,41 @@ Branch: `feature/bank-statement-converter` · Start commit: `f062a62` (main)
 - [x] M2 — UI skeleton and project integration (Sidebar, App lazy route, Dashboard card)
 - [x] M7 — Transaction review UI (search, date/type/status filters, sorting, pagination, select all, inline edit, manual add, delete, duplicate flags, per-row checks)
 - [x] M10 — Print reports (summary / transactions / reconciliation), history, regression testing
+- [x] M11 — Real-statement validation (2026-11-28): 3 real PDFs supplied by the user, tested locally only
+
+## Real-statement results (M11)
+Files were read locally from the user's Downloads folder. They were never copied into the repo and never sent anywhere. Regression fixtures in `tests/bank-statement/fixtures/realLayoutFixtures.js` copy only the **layout** (column positions, header labels, wrapping, page furniture, summary block, number formats). Every value in them is invented.
+
+| Statement | Pages | Txns | Opening → closing | Running balance | Bank's own totals | Unparsed lines |
+|---|---|---|---|---|---|---|
+| HDFC current account | 17 | 219 | pass (from printed summary) | 0 mismatches | Dr/Cr counts + debit/credit totals match | 3 (end-of-statement notes) |
+| IndusInd current account | 21 | 240 | partial (statement prints no opening/closing) | 0 mismatches | n/a | 1 (disclaimer) |
+| BOB loan-account txn history | 1 | 7 | partial (none printed) | 0 mismatches (newest-first) | n/a | 2 (footer) |
+
+Engine fixes these samples exposed (all generic, no bank-specific rules):
+- Narration that starts left of a centred "Narration" header was being put in the Date column → date columns now accept only dates; other text moves to the nearest text column. Date+narration merged into one PDF word are split.
+- Continuation lines must line up with the learned narration start (or the left edge of the reference/type column).
+- Footer text that repeats on most pages ("HDFC BANK LIMITED", "*Closing balance includes…") is skipped and no longer ends the current row. Narration that continues on the next page (header not repeated) is attached.
+- A balance/total line must contain an amount ("*Closing balance includes funds…" is not a balance line).
+- Label-row/value-row summary blocks (Opening Balance | Dr Count | Cr Count | Debits | Credits | Closing Bal) are read; counts and totals are validated.
+- "-" placeholders in empty debit/credit cells; "2,26,400.00Dr" (no space before Dr/Cr).
+- Fixed-width hard-wrapped narrations ("INDU"+"STRY") are re-joined without a space when most wrapped pieces share one length.
+- Detection: an IFSC printed next to an "IFSC" label scores 0.5; a bare IFSC (often a counter-party in a narration) only 0.15. New IndusInd parser.
+- Duplicate key now includes narration (CGST/SGST charges share amount and reference).
+
+Parser status: **HDFC, IndusInd verified** (one statement each); **BOB verified only for the loan-account history layout**. SBI, PNB, ICICI remain unverified. `PARSER_VERSION` is now 1.1.0.
 
 ## Pending
-- [ ] **Real statement samples** for SBI, HDFC, PNB, ICICI, BOB. Every parser is `verified: false` until a real (redacted) statement is tested; add `extraAliases` if needed, add a regression fixture, then flip `verified`.
+- [ ] Real statement samples for SBI, PNB, ICICI, and a BOB savings/current statement.
 - [ ] Bank-specific Tally import adapters — only after testing with a real TallyPrime release.
 - [ ] OCR for scanned PDFs (Tesseract.js) — not started; scanned PDFs are detected and rejected.
 - [ ] Optional: service worker for first-visit offline use (outside this module).
 - [ ] Optional: Indian digit grouping number format in Excel (currently `#,##0.00`).
 
 ## Known issues / limitations
-- Parsers verified only on **synthetic** fixtures (`tests/bank-statement/fixtures/`), not on real bank layouts.
+- SBI, PNB and ICICI parsers are verified only on synthetic fixtures. HDFC and IndusInd are verified on one real statement each; BOB only on its loan-account history layout.
+- IndusInd wraps narration by width (sometimes mid-word, e.g. "/SU" + "RAKSHAA"). Pieces are joined with a space, so such words show an extra space. No characters are lost.
+- HDFC fixed-width wrap: when the cut falls exactly on a space, that space is lost ("INV NO8439").
 - Column headers that wrap onto two physical lines are not recognised.
 - When one row's balance is wrong, that row **and** the next row are flagged (the check cannot tell which balance is wrong). The issue text shows expected vs actual.
 - Page footer text that sits inside the table area is listed as "unparsed lines" (shown to the user, never dropped silently).
@@ -30,7 +55,7 @@ Branch: `feature/bank-statement-converter` · Start commit: `f062a62` (main)
 - PDF.js logs are set to errors only. Standard-font data is not bundled; text extraction does not need it.
 
 ## Testing results (2026-11-28)
-**Unit / integration — `npm test` (node:test): 48/48 pass**
+**Unit / integration — `npm test` (node:test): 53/53 pass** (includes 5 real-layout regression tests)
 - parse utils (dates, amounts, Dr/Cr, masking), normaliser, validator (paise math, mismatches, negative balances, confirmation rules, immutability), duplicates, CSV escaping + formula-injection guard, Excel data integrity, storage (quota eviction, corrupted JSON, no sensitive fields), bank detection, 5 synthetic layouts.
 - Real PDF bytes through PDF.js (legacy Node build): multi-page, RC4-encrypted (no / wrong / right password), scanned (no text), empty, non-PDF, large statement (60 pages / 1200 rows in ~120 ms).
 
@@ -47,5 +72,7 @@ Branch: `feature/bank-statement-converter` · Start commit: `f062a62` (main)
 - Network: no external hosts except Google Fonts (already used by the existing CSS).
 - Bundle: main chunk 392.6 kB (was 390.5 kB); tool chunk 75 kB, PDF.js 501 kB, SheetJS 500 kB and the worker load on demand.
 
+**Browser re-run after M11:** 61/61 synthetic checks pass. All 3 real PDFs were auto-detected in the UI (HDFC / IndusInd / BOB) with 0 failed rows and no page errors. The headless profile holding real data was deleted afterwards.
+
 ## Next action
-Get one real, redacted e-statement PDF per bank (SBI, HDFC, PNB, ICICI, BOB). Run each through the tool, add an anonymised regression fixture, tune `extraAliases` where needed, then mark the parser verified.
+Get real samples for SBI, PNB, ICICI (and a BOB savings/current statement). For each: run locally, add an anonymised layout fixture to `realLayoutFixtures.js`, fix any generic engine gaps, then set `verified: true` with a `testedOn` note.

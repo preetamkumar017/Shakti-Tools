@@ -17,7 +17,7 @@ export function detectBank(firstPageText) {
     .sort((a, b) => b.score - a.score);
 
   const top = candidates[0];
-  const ambiguous = candidates.length > 1 && candidates[1].score === top.score;
+  const ambiguous = !!top && top.score >= DETECTION_THRESHOLD && candidates.length > 1 && candidates[1].score === top.score;
   const best = top && top.score >= DETECTION_THRESHOLD && !ambiguous ? top.parser : null;
   return { best, candidates, ambiguous: !!ambiguous };
 }

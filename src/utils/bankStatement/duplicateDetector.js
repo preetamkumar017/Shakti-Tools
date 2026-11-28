@@ -1,6 +1,7 @@
 /**
  * Duplicate detection — warnings only, nothing is removed.
- * Key: date | type | amount | reference (or narration when there is no reference).
+ * Key: date | type | amount | reference | narration. (Reference alone is not enough:
+ * banks often post CGST and SGST charges with the same amount and reference.)
  * If the balance also matches, the pair is most likely the same row extracted twice.
  */
 import { normKey, toPaise } from './parseUtils.js';
@@ -10,7 +11,7 @@ function keyOf(t) {
   if (!t.transactionDate || !t.transactionType || amount === null || amount === undefined) return null;
   const ref = normKey(t.referenceNumber);
   const narr = normKey(t.narration);
-  return `${t.transactionDate}|${t.transactionType}|${toPaise(amount)}|${ref || 'n:' + narr}`;
+  return `${t.transactionDate}|${t.transactionType}|${toPaise(amount)}|${ref}|${narr}`;
 }
 
 /**

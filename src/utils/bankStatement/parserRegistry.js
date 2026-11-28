@@ -8,6 +8,7 @@ import hdfc from './parsers/hdfcParser.js';
 import pnb from './parsers/pnbParser.js';
 import icici from './parsers/iciciParser.js';
 import bob from './parsers/bobParser.js';
+import indusind from './parsers/indusindParser.js';
 import generic from './parsers/genericParser.js';
 
 const registry = new Map();
@@ -27,4 +28,4 @@ export function listParsers() {
   return [...registry.values()];
 }
 
-[sbi, hdfc, pnb, icici, bob, generic].forEach(registerParser);
+[sbi, hdfc, pnb, icici, bob, indusind, generic].forEach(registerParser);

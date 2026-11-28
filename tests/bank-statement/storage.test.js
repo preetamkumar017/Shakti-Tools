@@ -14,10 +14,10 @@ class MemoryStorage {
 globalThis.localStorage = new MemoryStorage();
 
 const storage = await import('../../src/utils/bankStatement/storage.js');
-const { STORAGE_KEYS } = await import('../../src/utils/bankStatement/constants.js');
+const { STORAGE_KEYS, PARSER_VERSION } = await import('../../src/utils/bankStatement/constants.js');
 
 const makeConversion = (id, n = 3) => ({
-  statement: { id, bankId: 'sbi', bankName: 'SBI', fileName: `${id}.pdf`, fileSize: 1, maskedAccount: 'XXXX1234', accountHolder: 'SECRET NAME', periodFrom: '2026-11-01', periodTo: '2026-11-30', processedAt: new Date().toISOString(), parserVersion: '1.0.0' },
+  statement: { id, bankId: 'sbi', bankName: 'SBI', fileName: `${id}.pdf`, fileSize: 1, maskedAccount: 'XXXX1234', accountHolder: 'SECRET NAME', periodFrom: '2026-11-01', periodTo: '2026-11-30', processedAt: new Date().toISOString(), parserVersion: PARSER_VERSION },
   transactions: Array.from({ length: n }, (_, i) => ({ id: `${id}_t${i}`, narration: 'x'.repeat(50), rawText: 'RAW LINE TEXT', debit: 1, credit: 0, balance: 1, warnings: [], errors: [] })),
   report: { warnings: [], columns: [], lineReport: { total: 1, counts: {}, unparsed: [], skipped: [{ text: 'skip' }] } },
   verificationStatus: 'review'
@@ -36,7 +36,7 @@ test('save + load round trip; sensitive fields are not stored', () => {
   assert.equal(d.transactions.length, 3);
   assert.equal(d.statement.accountHolder, '');
   assert.equal(storage.getHistory()[0].transactionCount, 3);
-  assert.equal(localStorage.getItem(STORAGE_KEYS.PARSER_VERSION), '"1.0.0"');
+  assert.equal(localStorage.getItem(STORAGE_KEYS.PARSER_VERSION), JSON.stringify(PARSER_VERSION));
 });
 
 test('corrupted JSON is handled and the key reset', () => {

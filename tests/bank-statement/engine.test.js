@@ -27,13 +27,19 @@ function checkAgainstExpected(fx, transactions, { reverse = false } = {}) {
   });
 }
 
-test('every registered parser exposes the common interface and is unverified', () => {
+test('every registered parser exposes the common interface; verified ones say what they were tested on', () => {
+  const verified = [];
   for (const p of listParsers()) {
     assert.equal(typeof p.detect, 'function');
     assert.equal(typeof p.parse, 'function');
     assert.equal(typeof p.getStatementMetadata, 'function');
-    assert.equal(p.verified, false, `${p.id} must not claim verification without real samples`);
+    if (p.verified) {
+      assert.ok(p.testedOn.length > 20, `${p.id} is verified but does not say on which real statement`);
+      verified.push(p.id);
+    }
   }
+  // Only parsers that passed a real-statement test (see realLayouts.test.js) may be verified.
+  assert.deepEqual(verified.sort(), ['bob', 'hdfc', 'indusind']);
 });
 
 test('bank detection uses first page identity', () => {
@@ -62,7 +68,7 @@ test('Fixture A: split debit/credit, multi-page, multi-line narration, metadata'
   // footer disclaimer is reported, not silently dropped
   assert.equal(out.report.lineReport.unparsed.length, fx.unparsedFooterLines);
   assert.match(out.report.lineReport.unparsed[0].text, /computer generated/);
-  assert.ok(out.report.warnings.some((w) => /not yet been verified/.test(w)));
+  assert.ok(out.report.warnings.some((w) => /not yet been verified/.test(w)), 'SBI is still unverified');
 
   const v = validateStatement(out.statement, out.transactions);
   assert.equal(v.closingCheck, 'pass');

@@ -13,7 +13,7 @@ export function newTransactionId() {
 
 function readAmountColumn(text, label, errors, warnings) {
   const t = cleanText(text);
-  if (!t) return null;
+  if (!t || /^[-–—.]+$|^(nil|na|n\/a)$/i.test(t)) return null; // blank placeholders used by banks
   const a = parseIndianAmount(t);
   if (!a) {
     errors.push(`Unreadable ${label} amount "${t}"`);

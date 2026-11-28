@@ -60,6 +60,7 @@ export default function ValidationPanel({ validation, report, statement, onConfi
             title={`Running balance: ${v.running.checked} rows checked, ${v.running.mismatches} mismatch(es)`}
             detail={`${v.running.skipped} row(s) skipped (missing balance/amount or errors).${v.running.order === 'reverse' ? ' Statement is listed newest-first; validated in reverse order.' : ''}`}
           />
+          {v.totalsVerified && <Check state="pass" title="Bank's printed totals and Dr/Cr entry counts match the extracted transactions" />}
           {v.totalsCheck.map((t, i) => <Check key={i} state="fail" title={t} />)}
           <Check state={v.counts.failed ? 'fail' : 'pass'} title={`${v.counts.failed} transaction(s) failed validation`} />
           <Check state={v.duplicateCount ? 'warn' : 'pass'} title={`${v.duplicateCount} possible duplicate transaction(s)`} detail={v.duplicateCount ? 'Duplicates are only flagged — review and delete manually if they are wrong.' : null} />

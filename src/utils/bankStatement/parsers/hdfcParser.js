@@ -1,7 +1,6 @@
 /**
  * HDFC Bank — identification + generic column engine.
- * STATUS: UNVERIFIED. Tested only against clearly-labelled SYNTHETIC fixtures.
- * Add `extraAliases` and set `verified: true` only after testing real HDFC statements.
+ * STATUS: VERIFIED on one real HDFC current-account statement (Nov 2026). Regression: tests/bank-statement/realLayouts.test.js (anonymised).
  */
 import { createTableParser } from './baseParser.js';
 
@@ -9,7 +8,8 @@ export default createTableParser({
   id: 'hdfc',
   bankName: 'HDFC Bank',
   shortName: 'HDFC',
-  verified: false,
+  verified: true,
+  testedOn: 'HDFC current-account e-statement (17 pages, 219 transactions): balances, Dr/Cr counts and totals matched',
   nameKeywords: ['HDFC Bank'],
   ifscPrefix: 'HDFC',
   otherKeywords: ['hdfcbank.com']

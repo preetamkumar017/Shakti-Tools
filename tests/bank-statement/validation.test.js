@@ -145,6 +145,9 @@ test('duplicates: flagged, never removed; balance match = likely extraction dupl
   const ref1 = row({ narration: 'X', reference: 'R1', debitText: '10', balanceText: '1' });
   const ref2 = row({ narration: 'X', reference: 'R2', debitText: '10', balanceText: '1' });
   assert.equal(detectDuplicates([ref1, ref2]).size, 0, 'different references are not duplicates');
+  const cgst = row({ narration: 'CGST-SERVICECHARGE', reference: 'R9', debitText: '41.91', balanceText: '1' });
+  const sgst = row({ narration: 'SGST-SERVICECHARGE', reference: 'R9', debitText: '41.91', balanceText: '2' });
+  assert.equal(detectDuplicates([cgst, sgst]).size, 0, 'same ref + amount but different narration (CGST/SGST) is not a duplicate');
 });
 
 test('transactionFromInput: manual entry goes through the same checks', () => {

@@ -46,6 +46,10 @@ export function writePdf(pages, opts = {}) {
   const font = add({ dict: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>' });
 
   const pageNums = [];
+  // MediaBox large enough for the content (real statements are often wider/taller than A4)
+  let maxX = 595, maxY = 842;
+  for (const p of pages) for (const it of p.items) { maxX = Math.max(maxX, it.x + (it.w || 0) + 20); maxY = Math.max(maxY, it.y + 20); }
+  const box = `[0 0 ${Math.ceil(maxX)} ${Math.ceil(maxY)}]`;
   for (const p of pages) {
     let content = '';
     if (opts.noText) {
@@ -56,7 +60,7 @@ export function writePdf(pages, opts = {}) {
       }
     }
     const contentNum = add({ dict: null, stream: Buffer.from(content, 'latin1') });
-    const pageNum = add({ dict: `<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${contentNum} 0 R >>` });
+    const pageNum = add({ dict: `<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox ${box} /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${contentNum} 0 R >>` });
     pageNums.push(pageNum);
   }
   objects[catalog - 1] = { dict: `<< /Type /Catalog /Pages ${pagesObj} 0 R >>` };

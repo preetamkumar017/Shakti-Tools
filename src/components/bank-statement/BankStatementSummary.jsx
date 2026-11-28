@@ -33,7 +33,7 @@ export default function BankStatementSummary({ statement, validation, transactio
       </div>
       <div className="card-body">
         <div className="bs-stat-grid">
-          <Stat label="Bank" value={statement.bankShortName || statement.bankName} sub={statement.parserVerified ? 'Verified parser' : 'Parser not yet verified'} />
+          <Stat label="Bank" value={statement.bankShortName || statement.bankName} sub={statement.parserVerified ? 'Parser tested on a real statement' : 'Parser not yet verified'} />
           <Stat label="Account" value={<span className="bs-mono">{statement.maskedAccount || 'Not found'}</span>} sub="Masked — last 4 digits only" />
           <Stat label="Account Holder" value={statement.accountHolder || '—'} sub={statement.accountHolder ? 'As printed (this session only)' : 'Not extracted / not saved'} />
           <Stat label="Statement Period" value={period} sub={SOURCE_LABEL[statement.periodSource]} />

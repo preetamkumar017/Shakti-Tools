@@ -60,7 +60,7 @@ src/utils/bankStatement/
   storage.js                   history/drafts/settings/parser version
   parsers/baseParser.js        column-layout table engine (createTableParser)
   parsers/columnAliases.js     generic Indian banking column vocabulary
-  parsers/sbiParser.js, hdfcParser.js, pnbParser.js, iciciParser.js, bobParser.js
+  parsers/sbiParser.js, hdfcParser.js, pnbParser.js, iciciParser.js, bobParser.js, indusindParser.js
   parsers/genericParser.js     manual-only fallback for other banks
   exporters/csvExporter.js
   exporters/excelExporter.js
@@ -142,7 +142,7 @@ Lazy chunks for PDF.js and SheetJS; pages processed one at a time with `page.cle
 
 ## 12. Known limitations
 
-- No real bank statement samples available → all parsers **unverified**; synthetic fixtures only.
+- Real samples so far: HDFC and IndusInd current-account statements, BOB loan-account history (see PROGRESS.md). Other parsers are unverified.
 - Scanned/image PDFs are detected and rejected (no OCR yet).
 - Headers split across two physical lines are matched only if each label fits on one line.
 - Tally: generic Excel/CSV are for review and data exchange, **not** claimed Auto-BRS compatible; no XML export. Bank-specific Tally adapters will be added only after testing against a real TallyPrime release.

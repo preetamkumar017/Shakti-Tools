@@ -99,7 +99,7 @@ export function parseIndianAmount(text) {
   if (!s || /^[-–—.]+$/.test(s) || /^(nil|na|n\/a)$/i.test(s)) return null;
 
   let indicator = null;
-  const ind = s.match(/\b(cr|dr)\.?$/i) || s.match(/^(cr|dr)\.?\b/i);
+  const ind = s.match(/(?<=[\d\s.)])(cr|dr)\.?$/i) || s.match(/^(cr|dr)\.?(?=[\s\d₹(])/i);
   if (ind) {
     indicator = ind[1].toUpperCase();
     s = s.replace(ind[0], '').trim();

@@ -110,6 +110,15 @@ export function validateStatement(statement, transactions) {
     if (tt.credit !== null && toPaise(tt.credit) !== totalCreditP) totalsCheck.push(`Statement total credit ${tt.credit} ≠ extracted total ${fromPaise(totalCreditP)}`);
   }
 
+  const tc = statement?.tableCounts;
+  if (tc) {
+    const dr = list.filter((t) => t.transactionType === 'debit').length;
+    const cr = list.filter((t) => t.transactionType === 'credit').length;
+    if (tc.debit !== null && tc.debit !== dr) totalsCheck.push(`Statement shows ${tc.debit} debit entries, extracted ${dr}`);
+    if (tc.credit !== null && tc.credit !== cr) totalsCheck.push(`Statement shows ${tc.credit} credit entries, extracted ${cr}`);
+  }
+  const totalsVerified = !!(tt || tc) && totalsCheck.length === 0;
+
   // --- duplicates ---
   const duplicates = detectDuplicates(list);
 
@@ -122,7 +131,7 @@ export function validateStatement(statement, transactions) {
     const mm = running.mismatchIds.get(t.id);
     if (mm) issues.push({ level: 'error', message: `Balance mismatch: expected ${mm.expected.toFixed(2)}, statement shows ${mm.actual.toFixed(2)} (diff ${mm.difference.toFixed(2)})` });
     const dup = duplicates.get(t.id);
-    if (dup) issues.push({ level: 'warning', message: dup.likelyExtraction ? 'Duplicate — same date, amount, reference and balance (likely extracted twice)' : 'Possible duplicate — same date, type, amount and reference/narration' });
+    if (dup) issues.push({ level: 'warning', message: dup.likelyExtraction ? 'Duplicate — same date, amount, reference, narration and balance (likely extracted twice)' : 'Possible duplicate — same date, type, amount, reference and narration' });
     for (const w of t.warnings) issues.push({ level: 'warning', message: w });
 
     const failed = issues.some((i) => i.level === 'error');
@@ -148,6 +157,7 @@ export function validateStatement(statement, transactions) {
     closingCheck,
     running: { checked: running.checked, skipped: running.skipped, mismatches: running.mismatchIds.size, order: isReverse ? 'reverse' : 'chronological' },
     totalsCheck,
+    totalsVerified,
     duplicateCount: duplicates.size,
     missingDataWarnings,
     byId,
