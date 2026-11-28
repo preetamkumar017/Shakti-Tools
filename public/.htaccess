@@ -1,7 +1,17 @@
-# Apache config for the Shakti Tools static build (Hostinger).
+# Apache / LiteSpeed config for the Shakti Tools static build (Hostinger).
 # Vite copies this file from public/ into dist/, so it lands at the root of
 # the hostinger-deploy branch. Point the domain's Document Root there.
+#
+# Security headers below are mirrored in vite.config.js (preview server) so the
+# CSP can be tested locally with `npm run build && npm run preview`. Keep both in sync.
 Options -Indexes
+
+# --- Never serve dotfiles (.git/, .env, .htpasswd …) or the deploy marker ----------------
+# Works even when mod_rewrite is unavailable. The server checkout has a .git/ here.
+RedirectMatch 404 /\.(?!well-known/)
+<FilesMatch "^(\.|deploy-version\.txt$)">
+	Require all denied
+</FilesMatch>
 
 <IfModule mod_rewrite.c>
 	RewriteEngine On
@@ -32,6 +42,14 @@ Options -Indexes
 <IfModule mod_mime.c>
 	AddType application/javascript .mjs
 	AddType application/wasm .wasm
+	AddType font/woff2 .woff2
+	AddType font/woff .woff
+	AddType image/svg+xml .svg
+</IfModule>
+
+# --- Compression (LiteSpeed usually compresses already; this makes it explicit) ----------
+<IfModule mod_deflate.c>
+	AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json application/xml image/svg+xml
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -43,6 +61,21 @@ Options -Indexes
 	<FilesMatch "\.html$">
 		Header set Cache-Control "no-cache"
 	</FilesMatch>
+
+	# --- Security headers ---------------------------------------------------------------
 	Header always set X-Content-Type-Options "nosniff"
 	Header always set Referrer-Policy "strict-origin-when-cross-origin"
+	# Clickjacking: the cheque/invoice tools must never be framed by another site.
+	Header always set X-Frame-Options "DENY"
+	Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+	Header always set Cross-Origin-Opener-Policy "same-origin"
+	# HTTP is redirected to HTTPS above, so HSTS is safe. includeSubDomains/preload are left
+	# off until every subdomain of the domain is confirmed to serve HTTPS.
+	Header always set Strict-Transport-Security "max-age=31536000"
+	# CSP notes:
+	#  - style-src 'unsafe-inline': React style={} props and the print-time <style> tags.
+	#  - worker-src: the PDF.js worker is a same-origin file; blob: is a PDF.js fallback.
+	#  - 'wasm-unsafe-eval': lets PDF.js use its WebAssembly image decoders. No JS eval is allowed.
+	#  - No third-party origins at all (fonts are self-hosted).
+	Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 </IfModule>
