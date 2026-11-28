@@ -7,6 +7,7 @@ import ExportPanel from './bank-statement/ExportPanel';
 import BankStatementHistory from './bank-statement/BankStatementHistory';
 import BankStatementPrintReport from './bank-statement/BankStatementPrintReport';
 import TallyExport from './bank-statement/TallyExport';
+import { useConfirm } from './ui/FeedbackProvider';
 import { extractPdfText, PdfPasswordError, ScannedPdfError, InvalidPdfError } from '../utils/bankStatement/pdfExtractor.js';
 import { processStatement, StatementProcessingError } from '../utils/bankStatement/processStatement.js';
 import { validateStatement } from '../utils/bankStatement/balanceValidator.js';
@@ -56,6 +57,7 @@ function insertByDate(list, txn, reverse) {
 const safeName = (s) => String(s || '').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
 
 export default function BankStatementTool() {
+  const askConfirm = useConfirm();
   const settings = useMemo(() => getSettings(), []);
   const [file, setFile] = useState(null);
   const [fileStatementId, setFileStatementId] = useState(null);
@@ -181,9 +183,15 @@ export default function BankStatementTool() {
     flash('Manual transaction added.', 'info');
   };
 
-  const handleDelete = (ids) => {
+  const handleDelete = async (ids) => {
     if (!ids.length) return;
-    if (!window.confirm(`Delete ${ids.length} transaction(s)? This cannot be undone (you can re-process the PDF).`)) return;
+    const ok = await askConfirm({
+      title: `Delete ${ids.length} transaction(s)?`,
+      message: 'This cannot be undone (you can re-process the PDF).',
+      confirmLabel: 'Delete',
+      danger: true
+    });
+    if (!ok) return;
     const del = new Set(ids);
     commit((list) => list.filter((t) => !del.has(t.id)));
     setSelected((s) => new Set([...s].filter((id) => !del.has(id))));
@@ -262,14 +270,16 @@ export default function BankStatementTool() {
     window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   };
 
-  const handleDeleteHistory = (h) => {
-    if (!window.confirm(`Delete saved conversion "${h.fileName}"?`)) return;
+  const handleDeleteHistory = async (h) => {
+    const ok = await askConfirm({ title: 'Delete saved conversion?', message: `"${h.fileName}" will be removed from this browser.`, confirmLabel: 'Delete', danger: true });
+    if (!ok) return;
     setHistory(deleteConversion(h.id));
     if (data?.statement.id === h.id) { setData(null); setStage('idle'); }
   };
 
-  const handleClearHistory = () => {
-    if (!window.confirm('Delete ALL saved bank statement conversions from this browser?')) return;
+  const handleClearHistory = async () => {
+    const ok = await askConfirm({ title: 'Delete all saved conversions?', message: 'Every saved bank statement conversion in this browser will be deleted.', confirmLabel: 'Delete all', danger: true });
+    if (!ok) return;
     setHistory(clearAllConversions());
     setData(null);
     setStage('idle');

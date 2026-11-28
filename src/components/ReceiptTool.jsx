@@ -1,46 +1,67 @@
-import React, { useState, useEffect } from 'react';
-import { numberToIndianWords, formatIndianCurrency } from '../utils/wordsConverter';
+import React from 'react';
+import { numberToIndianWords, formatIndianCurrency, amountToPaise } from '../utils/wordsConverter';
+import { usePersistentState } from '../hooks/usePersistentState';
+import { todayLocalISO, formatDateIN } from '../utils/dates';
+import { DocActions, StorageNote, SampleBanner, SampleWatermark } from './ui/DocParts';
 
-const DEFAULT_RECEIPT = {
+const SAMPLE_PARTY = 'M/s Global Tech Automation';
+
+const makeSampleReceipt = () => ({
   voucherType: 'receipt', // 'receipt' or 'payment'
   voucherNo: 'REC-2026/089',
-  date: new Date().toISOString().split('T')[0],
+  date: todayLocalISO(),
   companyName: 'SHAKTI TOOLS & INDUSTRIAL ENTERPRISE',
   companyAddress: 'Plot No. 42, Industrial Area, Phase-II, New Delhi - 110020',
   companyPhone: '+91 98765 43210',
-  partyName: 'M/s Global Tech Automation',
+  partyName: SAMPLE_PARTY,
   amount: '45000',
   paymentMode: 'cheque', // 'cash', 'cheque', 'upi', 'neft'
   chequeNo: '004812',
-  chequeDate: new Date().toISOString().split('T')[0],
+  chequeDate: todayLocalISO(),
   bankName: 'HDFC Bank Ltd, Sector 15 Branch',
   utrNo: 'UPI/291823719283',
   particulars: 'Being partial payment towards Machine Tooling Invoice #ST-2026/038',
   receiverName: 'Ramesh Kumar (Accounts Dept)'
-};
+});
+
+const makeBlankReceipt = () => ({
+  voucherType: 'receipt',
+  voucherNo: '',
+  date: todayLocalISO(),
+  companyName: '',
+  companyAddress: '',
+  companyPhone: '',
+  partyName: '',
+  amount: '',
+  paymentMode: 'cash',
+  chequeNo: '',
+  chequeDate: todayLocalISO(),
+  bankName: '',
+  utrNo: '',
+  particulars: '',
+  receiverName: ''
+});
 
 export default function ReceiptTool() {
-  const [data, setData] = useState(() => {
-    const saved = localStorage.getItem('shakti_tools_receipt_data');
-    return saved ? JSON.parse(saved) : DEFAULT_RECEIPT;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('shakti_tools_receipt_data', JSON.stringify(data));
-  }, [data]);
+  const [data, setData] = usePersistentState('shakti_tools_receipt_data', makeSampleReceipt);
 
   const update = (field, val) => setData(p => ({ ...p, [field]: val }));
-  const numAmount = parseFloat(data.amount) || 0;
-  const words = numberToIndianWords(numAmount);
+  const amountPaise = amountToPaise(data.amount);
+  const amountValid = amountPaise !== null && amountPaise > 0;
+  const words = amountValid ? numberToIndianWords(data.amount) : '';
+  const amountText = amountValid ? formatIndianCurrency(data.amount) : '—';
+  const isSample = data.partyName === SAMPLE_PARTY;
+  const amountError = String(data.amount).trim() === ''
+    ? 'Enter the amount.'
+    : !amountValid ? 'Amount must be a number above ₹0 (max 2 decimals).' : '';
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleReset = () => {
-    if (confirm('Reset voucher to default sample?')) {
-      setData(DEFAULT_RECEIPT);
-    }
+  const getPrintWarnings = () => {
+    const w = [];
+    if (amountError) w.push(amountError);
+    if (!data.voucherNo.trim()) w.push('Voucher / receipt number is empty.');
+    if (!data.partyName.trim()) w.push('Party name is empty.');
+    if (isSample) w.push('Sample details are still in the voucher (it will print marked SAMPLE).');
+    return w;
   };
 
   const isReceipt = data.voucherType === 'receipt';
@@ -54,19 +75,24 @@ export default function ReceiptTool() {
             <h3>💰 Cash Receipt & Payment Voucher Maker</h3>
             <p>Official Indian Receipts with Revenue Stamp Box & Auto-Words</p>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn btn-secondary btn-sm" onClick={handleReset}>🔄 Reset</button>
-            <button className="btn btn-primary btn-sm" onClick={handlePrint}>🖨️ Print / Save PDF</button>
-          </div>
+          <DocActions
+            docName="voucher"
+            setData={setData}
+            makeSample={makeSampleReceipt}
+            makeBlank={makeBlankReceipt}
+            getPrintWarnings={getPrintWarnings}
+          />
         </div>
+        <StorageNote />
+        <SampleBanner show={isSample} what="company and party details" />
 
         {/* Voucher Mode */}
         <div className="form-card">
           <div className="form-card-title">1. Voucher Type & Number</div>
           <div className="form-grid-3">
             <div className="form-group">
-              <label className="form-label">Type</label>
-              <select
+              <label className="form-label" htmlFor="receipttoo-f1">Type</label>
+              <select id="receipttoo-f1"
                 className="form-input"
                 value={data.voucherType}
                 onChange={(e) => update('voucherType', e.target.value)}
@@ -76,8 +102,8 @@ export default function ReceiptTool() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Voucher / Receipt No</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f2">Voucher / Receipt No</label>
+              <input id="receipttoo-f2"
                 type="text"
                 className="form-input"
                 value={data.voucherNo}
@@ -85,8 +111,8 @@ export default function ReceiptTool() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Date</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f3">Date</label>
+              <input id="receipttoo-f3"
                 type="date"
                 className="form-input"
                 value={data.date}
@@ -101,8 +127,8 @@ export default function ReceiptTool() {
           <div className="form-card-title">2. Organization / Issuer Details</div>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Company / Firm Name</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f4">Company / Firm Name</label>
+              <input id="receipttoo-f4"
                 type="text"
                 className="form-input"
                 value={data.companyName}
@@ -110,8 +136,8 @@ export default function ReceiptTool() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Contact Phone</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f5">Contact Phone</label>
+              <input id="receipttoo-f5"
                 type="text"
                 className="form-input"
                 value={data.companyPhone}
@@ -119,8 +145,8 @@ export default function ReceiptTool() {
               />
             </div>
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Full Address</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f6">Full Address</label>
+              <input id="receipttoo-f6"
                 type="text"
                 className="form-input"
                 value={data.companyAddress}
@@ -135,8 +161,8 @@ export default function ReceiptTool() {
           <div className="form-card-title">3. Transaction Details</div>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">{isReceipt ? 'Received with thanks from' : 'Paid to (Party Name)'}</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f7">{isReceipt ? 'Received with thanks from' : 'Paid to (Party Name)'}</label>
+              <input id="receipttoo-f7"
                 type="text"
                 className="form-input"
                 value={data.partyName}
@@ -144,17 +170,23 @@ export default function ReceiptTool() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Amount (₹)</label>
+              <label className="form-label" htmlFor="receipt-amount">Amount (₹)</label>
               <input
+                id="receipt-amount"
                 type="number"
+                min="0.01"
+                step="0.01"
                 className="form-input"
                 value={data.amount}
                 onChange={(e) => update('amount', e.target.value)}
+                aria-invalid={!!amountError}
+                aria-describedby={amountError ? 'receipt-amount-err' : undefined}
               />
+              {amountError && <p className="field-error" id="receipt-amount-err">{amountError}</p>}
             </div>
             <div className="form-group">
-              <label className="form-label">Payment Mode</label>
-              <select
+              <label className="form-label" htmlFor="receipttoo-f8">Payment Mode</label>
+              <select id="receipttoo-f8"
                 className="form-input"
                 value={data.paymentMode}
                 onChange={(e) => update('paymentMode', e.target.value)}
@@ -169,8 +201,8 @@ export default function ReceiptTool() {
             {data.paymentMode === 'cheque' && (
               <>
                 <div className="form-group">
-                  <label className="form-label">Cheque / DD No</label>
-                  <input
+                  <label className="form-label" htmlFor="receipttoo-f9">Cheque / DD No</label>
+                  <input id="receipttoo-f9"
                     type="text"
                     className="form-input"
                     value={data.chequeNo}
@@ -178,8 +210,8 @@ export default function ReceiptTool() {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Cheque Date</label>
-                  <input
+                  <label className="form-label" htmlFor="receipttoo-f10">Cheque Date</label>
+                  <input id="receipttoo-f10"
                     type="date"
                     className="form-input"
                     value={data.chequeDate}
@@ -187,8 +219,8 @@ export default function ReceiptTool() {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Bank Name & Branch</label>
-                  <input
+                  <label className="form-label" htmlFor="receipttoo-f11">Bank Name & Branch</label>
+                  <input id="receipttoo-f11"
                     type="text"
                     className="form-input"
                     value={data.bankName}
@@ -200,8 +232,8 @@ export default function ReceiptTool() {
 
             {(data.paymentMode === 'upi' || data.paymentMode === 'neft') && (
               <div className="form-group">
-                <label className="form-label">Transaction / UTR Reference No</label>
-                <input
+                <label className="form-label" htmlFor="receipttoo-f12">Transaction / UTR Reference No</label>
+                <input id="receipttoo-f12"
                   type="text"
                   className="form-input"
                   value={data.utrNo}
@@ -211,8 +243,8 @@ export default function ReceiptTool() {
             )}
 
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">On Account of / Being Payment For (Particulars)</label>
-              <textarea
+              <label className="form-label" htmlFor="receipttoo-f13">On Account of / Being Payment For (Particulars)</label>
+              <textarea id="receipttoo-f13"
                 className="form-input"
                 rows="2"
                 value={data.particulars}
@@ -220,8 +252,8 @@ export default function ReceiptTool() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Receiver / Handover By</label>
-              <input
+              <label className="form-label" htmlFor="receipttoo-f14">Receiver / Handover By</label>
+              <input id="receipttoo-f14"
                 type="text"
                 className="form-input"
                 value={data.receiverName}
@@ -235,6 +267,7 @@ export default function ReceiptTool() {
       {/* Live Preview */}
       <div className="tool-preview-pane">
         <div className="a4-print-document" style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+          <SampleWatermark show={isSample} />
           {/* Main Voucher Leaf */}
           <div style={{ border: '2px solid #0f172a', padding: '22px', borderRadius: '8px', background: '#ffffff', position: 'relative' }}>
             {/* Top Header */}
@@ -251,7 +284,7 @@ export default function ReceiptTool() {
                   {isReceipt ? 'RECEIPT VOUCHER' : 'PAYMENT VOUCHER'}
                 </span>
                 <p style={{ fontSize: '12px', marginTop: '6px' }}><strong>No:</strong> {data.voucherNo}</p>
-                <p style={{ fontSize: '12px' }}><strong>Date:</strong> {data.date}</p>
+                <p style={{ fontSize: '12px' }}><strong>Date:</strong> {formatDateIN(data.date)}</p>
               </div>
             </div>
 
@@ -282,7 +315,7 @@ export default function ReceiptTool() {
                 {data.paymentMode === 'cheque' && (
                   <>
                     <div><span>Cheque No: </span><strong>{data.chequeNo}</strong></div>
-                    <div><span>Dated: </span><strong>{data.chequeDate}</strong></div>
+                    <div><span>Dated: </span><strong>{formatDateIN(data.chequeDate)}</strong></div>
                     <div><span>Drawn on: </span><strong>{data.bankName}</strong></div>
                   </>
                 )}
@@ -304,7 +337,7 @@ export default function ReceiptTool() {
               <div style={{ border: '2px solid #0f172a', padding: '8px 18px', borderRadius: '6px', background: '#f8fafc', display: 'inline-flex', alignItems: 'baseline', gap: '8px' }}>
                 <span style={{ fontSize: '14px', fontWeight: '800', color: '#475569' }}>₹</span>
                 <span style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', fontFamily: "'JetBrains Mono', monospace" }}>
-                  {numAmount.toLocaleString('en-IN')}/-
+                  {amountText}
                 </span>
               </div>
 
@@ -320,7 +353,7 @@ export default function ReceiptTool() {
               <div style={{ display: 'flex', gap: '30px', textAlign: 'center' }}>
                 <div>
                   <div style={{ borderTop: '1px dashed #94a3b8', width: '130px', paddingTop: '4px', fontSize: '10px', color: '#64748b', marginTop: '40px' }}>
-                    Receiver's Signature
+                    Receiver&rsquo;s Signature
                   </div>
                 </div>
                 <div>

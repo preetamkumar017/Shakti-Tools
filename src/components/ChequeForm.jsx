@@ -4,8 +4,16 @@ export default function ChequeForm({
   formData,
   onChange,
   activeBankName,
-  wordsPreview
+  wordsPreview,
+  errors = {},
+  warnings = []
 }) {
+  const fieldError = (key) =>
+    errors[key] ? (
+      <p className="field-error" id={`err-${key}`} role="alert">{errors[key]}</p>
+    ) : null;
+  const describedBy = (key) => (errors[key] ? `err-${key}` : undefined);
+
   return (
     <section className="card print-hide">
       <div className="card-header">
@@ -25,8 +33,10 @@ export default function ChequeForm({
               id="input-cheque-no"
               className="form-input"
               placeholder="e.g. 000124"
+              inputMode="numeric"
+              maxLength={6}
               value={formData.chequeNo}
-              onChange={(e) => onChange('chequeNo', e.target.value)}
+              onChange={(e) => onChange('chequeNo', e.target.value.replace(/\D/g, ''))}
             />
           </div>
           <div className="form-group">
@@ -40,7 +50,10 @@ export default function ChequeForm({
               className="form-input"
               value={formData.date}
               onChange={(e) => onChange('date', e.target.value)}
+              aria-invalid={!!errors.date}
+              aria-describedby={describedBy('date')}
             />
+            {fieldError('date')}
           </div>
         </div>
 
@@ -59,8 +72,11 @@ export default function ChequeForm({
               placeholder="e.g. M/S HINDUSTAN SUPPLIERS"
               value={formData.payee}
               onChange={(e) => onChange('payee', e.target.value)}
+              aria-invalid={!!errors.payee}
+              aria-describedby={describedBy('payee')}
             />
           </div>
+          {fieldError('payee')}
         </div>
 
         {/* Amount in Figures */}
@@ -78,18 +94,41 @@ export default function ChequeForm({
               placeholder="e.g. 125450"
               value={formData.amount}
               onChange={(e) => onChange('amount', e.target.value)}
-              step="any"
+              min="0.01"
+              max="999999999.99"
+              step="0.01"
+              aria-invalid={!!errors.amount}
+              aria-describedby={describedBy('amount')}
             />
           </div>
+          {fieldError('amount')}
         </div>
 
         {/* Auto-generated Amount in Words */}
         <div className="words-output-box">
+          <div className="words-style-row">
+            <label htmlFor="input-words-style" className="words-label">Words style:</label>
+            <select
+              id="input-words-style"
+              className="form-input words-style-select"
+              value={formData.wordsStyle || 'suffix'}
+              onChange={(e) => onChange('wordsStyle', e.target.value)}
+            >
+              <option value="suffix">One Lakh … Rupees Only</option>
+              <option value="prefix">Rupees One Lakh … Only (bank style)</option>
+            </select>
+          </div>
           <div className="words-label">Amount in Words (Auto-Converted):</div>
           <div className="words-preview">
-            {wordsPreview ? `*** ${wordsPreview} ***` : 'Enter an amount to see conversion'}
+            {wordsPreview ? `*** ${wordsPreview} ***` : 'Enter a valid amount to see conversion'}
           </div>
         </div>
+
+        {warnings.length > 0 && (
+          <div className="field-warning-box" role="status">
+            {warnings.map((w) => <p key={w}>⚠️ {w}</p>)}
+          </div>
+        )}
 
         {/* Security Crossings & Bearer Toggles */}
         <div className="toggle-row">
@@ -100,6 +139,7 @@ export default function ChequeForm({
           <label className="switch">
             <input
               type="checkbox"
+              aria-label="A/C Payee Only crossing"
               checked={formData.acPayee}
               onChange={(e) => onChange('acPayee', e.target.checked)}
             />
@@ -109,12 +149,13 @@ export default function ChequeForm({
 
         <div className="toggle-row">
           <div className="toggle-info">
-            <h4>Strike 'OR BEARER'</h4>
-            <p>Draw line over 'Or Bearer' to enforce order payment</p>
+            <h4>Strike &lsquo;OR BEARER&rsquo;</h4>
+            <p>Draw line over &lsquo;Or Bearer&rsquo; to enforce order payment</p>
           </div>
           <label className="switch">
             <input
               type="checkbox"
+              aria-label="Strike Or Bearer"
               checked={formData.strikeBearer}
               onChange={(e) => onChange('strikeBearer', e.target.checked)}
             />
@@ -130,6 +171,7 @@ export default function ChequeForm({
           <label className="switch">
             <input
               type="checkbox"
+              aria-label="Not Negotiable label"
               checked={formData.notNegotiable}
               onChange={(e) => onChange('notNegotiable', e.target.checked)}
             />

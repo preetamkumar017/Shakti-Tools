@@ -11,9 +11,8 @@ export default function ChequeCanvas({
   formattedAmount,
   selectedElementKey,
   onSelectElement,
-  onUpdateCoordinate,
-  globalOffsetX,
-  globalOffsetY
+  onUpdateCoordinate
+  // globalOffsetX / globalOffsetY are print-only (applied in App's print CSS), not previewed here.
 }) {
   const [showBg, setShowBg] = useState(true);
   const [showGrid, setShowGrid] = useState(false);

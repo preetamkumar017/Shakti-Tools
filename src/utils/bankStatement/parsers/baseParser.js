@@ -129,6 +129,7 @@ function nearestTextColumn(word, cols) {
   return best?.key || null;
 }
 
+// eslint-disable-next-line no-useless-escape -- kept as-is: covered by real-statement regression tests
 const RE_LEADING_DATE = /^(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{1,2}[\s\-]?[A-Za-z]{3,9}[\s\-]?\d{2,4}|\d{4}-\d{2}-\d{2})\s+(\S.*)$/;
 
 /**
@@ -244,7 +245,9 @@ export function extractStatementMetadata(text) {
   const reOpen = new RegExp(`opening[ \\t]*balance[ \\t]*(?:\\((?:inr|rs\\.?|₹)\\))?[ \\t]*[:\\-]?[ \\t]*${reAmount}`, 'i');
   const reClose = new RegExp(`closing[ \\t]*balance[ \\t]*(?:\\((?:inr|rs\\.?|₹)\\))?[ \\t]*[:\\-]?[ \\t]*${reAmount}`, 'i');
   const reAcct = /\b(?:a\/c|acct|account)[ \t]*(?:no|number|num)?\.?[ \t]*[:\-#]?[ \t]*([0-9Xx*][0-9Xx* -]{5,24}[0-9Xx*])/i;
+  // eslint-disable-next-line no-useless-escape -- kept as-is: covered by real-statement regression tests
   const reHolder = /\b(?:account[ \t]*holder(?:'?s)?(?:[ \t]*name)?|account[ \t]*name|customer[ \t]*name)[ \t]*[:\-]?[ \t]*([A-Za-z][A-Za-z .&'/-]{2,60})/i;
+  // eslint-disable-next-line no-useless-escape -- kept as-is: covered by real-statement regression tests
   const reNameLine = /^\s*name\s*[:\-]\s*([A-Za-z][A-Za-z .&'/-]{2,60})/i;
 
   for (const raw of lines) {

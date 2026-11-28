@@ -1,84 +1,157 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
-import Sidebar from './components/Sidebar';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import Sidebar, { TOOLS_CONFIG } from './components/Sidebar';
 import TopNavbar from './components/TopNavbar';
 import ChequeForm from './components/ChequeForm';
 import ChequeCanvas from './components/ChequeCanvas';
 import CoordinateInspector from './components/CoordinateInspector';
 import ChequeHistory from './components/ChequeHistory';
 import CalibrationModal from './components/CalibrationModal';
-
-// Suite Tools
 import DashboardView from './components/DashboardView';
-import InvoiceTool from './components/InvoiceTool';
-import ReceiptTool from './components/ReceiptTool';
-import SalarySlipTool from './components/SalarySlipTool';
-import QuotationTool from './components/QuotationTool';
-import ChallanTool from './components/ChallanTool';
-import GstCalculatorTool from './components/GstCalculatorTool';
-import WordsConverterTool from './components/WordsConverterTool';
+import { useConfirm, useToast } from './components/ui/FeedbackProvider';
 
-// Loaded on demand so PDF/Excel tooling never weighs on the other tools
+// Each tool is loaded on demand so the first visit downloads only the shell + dashboard.
+const InvoiceTool = lazy(() => import('./components/InvoiceTool'));
+const ReceiptTool = lazy(() => import('./components/ReceiptTool'));
+const SalarySlipTool = lazy(() => import('./components/SalarySlipTool'));
+const QuotationTool = lazy(() => import('./components/QuotationTool'));
+const ChallanTool = lazy(() => import('./components/ChallanTool'));
+const GstCalculatorTool = lazy(() => import('./components/GstCalculatorTool'));
+const WordsConverterTool = lazy(() => import('./components/WordsConverterTool'));
 const BankStatementTool = lazy(() => import('./components/BankStatementTool'));
+const PrivacyPage = lazy(() => import('./components/LegalPages').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./components/LegalPages').then((m) => ({ default: m.TermsPage })));
 
 import { numberToIndianWords, splitChequeWords, formatIndianCurrency } from './utils/wordsConverter';
 import { getSavedPresets, savePreset, resetPresetToDefault } from './utils/presets';
 import { getChequeHistory, saveChequeToHistory, deleteChequeRecord, clearChequeHistory, exportHistoryToCSV } from './utils/storage';
+import { getString, setString } from './utils/safeStorage';
+import { todayLocalISO } from './utils/dates';
+import { validateCheque } from './utils/chequeValidation';
+import { printWithPageStyle } from './utils/print';
+
+const ROUTES = new Set(TOOLS_CONFIG.map((t) => t.id));
+
+/** '#/invoice' → 'invoice'; '' → 'dashboard'; unknown → null */
+function toolFromHash() {
+  const id = window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
+  if (!id) return 'dashboard';
+  return ROUTES.has(id) ? id : null;
+}
+
+function cloneCoords(bank) {
+  const c = JSON.parse(JSON.stringify(bank.coordinates));
+  if (c?.date && (c.date.yearGap === undefined || c.date.yearGap > 4.5)) c.date.yearGap = 3.0;
+  return c;
+}
+
+/** Millimetre positions of every cheque element for print. */
+function chequePositionsCss(c, gx, gy) {
+  return `
+        #chq-date-container {
+          position: absolute !important;
+          left: ${c.date.x + gx}mm !important;
+          top: ${c.date.y + gy}mm !important;
+          display: flex !important;
+          align-items: center !important;
+        }
+        #chq-digit-0, #chq-digit-1, #chq-digit-2, #chq-digit-3, #chq-digit-4, #chq-digit-5, #chq-digit-6, #chq-digit-7 {
+          width: ${c.date.boxWidth}mm !important;
+          height: ${c.date.boxHeight}mm !important;
+          text-align: center !important;
+          font-family: 'JetBrains Mono', 'Courier New', monospace !important;
+          font-size: ${c.date.fontSize}pt !important;
+          font-weight: 800 !important;
+          color: #000000 !important;
+        }
+        #chq-digit-0, #chq-digit-2, #chq-digit-4, #chq-digit-5, #chq-digit-6 {
+          margin-right: ${c.date.boxGap}mm !important;
+        }
+        #chq-digit-1 {
+          margin-right: ${c.date.groupGap || 2.5}mm !important;
+        }
+        #chq-digit-3 {
+          margin-right: ${(c.date.yearGap !== undefined && c.date.yearGap <= 4.5) ? c.date.yearGap : 3.0}mm !important;
+        }
+        #chq-payee { left: ${c.payee.x + gx}mm !important; top: ${c.payee.y + gy}mm !important; font-size: ${c.payee.fontSize || 13}pt !important; }
+        #chq-words-1 { left: ${c.wordsLine1.x + gx}mm !important; top: ${c.wordsLine1.y + gy}mm !important; font-size: ${c.wordsLine1.fontSize || 12}pt !important; }
+        #chq-words-2 { left: ${c.wordsLine2.x + gx}mm !important; top: ${c.wordsLine2.y + gy}mm !important; font-size: ${c.wordsLine2.fontSize || 12}pt !important; }
+        #chq-amount { left: ${c.amountNum.x + gx}mm !important; top: ${c.amountNum.y + gy}mm !important; font-size: ${c.amountNum.fontSize || 15}pt !important; }
+        #chq-crossing { left: ${c.crossing.x + gx}mm !important; top: ${c.crossing.y + gy}mm !important; }
+        #chq-bearer { left: ${c.bearerStrike.x + gx}mm !important; top: ${c.bearerStrike.y + gy}mm !important; width: ${c.bearerStrike.width || 14}mm !important; }
+        #chq-signatory { left: ${c.signatory.x + gx}mm !important; top: ${c.signatory.y + gy}mm !important; font-size: ${c.signatory.fontSize || 11}pt !important; }`;
+}
 
 export default function App() {
-  const [activeTool, setActiveTool] = useState('dashboard');
+  const showToast = useToast();
+  const askConfirm = useConfirm();
+
+  const [activeTool, setActiveTool] = useState(() => toolFromHash() || 'dashboard');
   const [banks, setBanks] = useState(() => getSavedPresets());
   const [activeBankId, setActiveBankId] = useState('sbi');
-  const [coordinates, setCoordinates] = useState(() => {
-    const initialBanks = getSavedPresets();
-    const initialCoords = JSON.parse(JSON.stringify(initialBanks['sbi'].coordinates));
-    if (initialCoords?.date && (initialCoords.date.yearGap === undefined || initialCoords.date.yearGap > 4.5)) {
-      initialCoords.date.yearGap = 3.0;
-    }
-    return initialCoords;
-  });
+  const [coordinates, setCoordinates] = useState(() => cloneCoords(getSavedPresets().sbi));
 
   const [selectedElementKey, setSelectedElementKey] = useState('payee');
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     chequeNo: '000124',
-    date: new Date().toISOString().split('T')[0],
+    date: todayLocalISO(),
     payee: 'M/S HINDUSTAN SUPPLIERS',
     amount: '125450',
     acPayee: true,
     strikeBearer: true,
     notNegotiable: false,
-    signatoryText: 'For SHAKTI TOOLS ENTERPRISE'
-  });
+    signatoryText: 'For SHAKTI TOOLS ENTERPRISE',
+    wordsStyle: 'suffix'
+  }));
 
   const [globalOffsetX, setGlobalOffsetX] = useState(0);
   const [globalOffsetY, setGlobalOffsetY] = useState(0);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
 
-  const [theme, setTheme] = useState(() => localStorage.getItem('shakti_tools_theme') || 'dark');
+  const [theme, setTheme] = useState(() => (getString('shakti_tools_theme', 'dark') === 'light' ? 'light' : 'dark'));
   const [historyRecords, setHistoryRecords] = useState(() => getChequeHistory());
-  const [toast, setToast] = useState(null);
+  const printingRef = useRef(false);
 
   // Sync theme to root html element
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('shakti_tools_theme', theme);
+    setString('shakti_tools_theme', theme);
   }, [theme]);
 
-  // Toast Helper
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3200);
-  };
+  // ---------- routing (#/tool-id) ----------
+  useEffect(() => {
+    const onHash = () => {
+      const t = toolFromHash();
+      if (t) {
+        setActiveTool(t);
+      } else {
+        showToast('That page does not exist — showing the dashboard.', 'info');
+        window.history.replaceState(null, '', '#/');
+        setActiveTool('dashboard');
+      }
+    };
+    if (toolFromHash() === null) onHash();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [showToast]);
+
+  const selectTool = useCallback((toolId) => {
+    const hash = toolId === 'dashboard' ? '#/' : `#/${toolId}`;
+    if (window.location.hash !== hash) window.location.hash = hash;
+    setActiveTool(toolId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const tool = TOOLS_CONFIG.find((t) => t.id === activeTool);
+    document.title = tool && tool.id !== 'dashboard' ? `${tool.name} | Shakti Tools` : 'Shakti Tools | Daily Business & Banking Tools';
+  }, [activeTool]);
 
   // Switch Bank Preset
   const handleSelectBank = (bankId) => {
     setActiveBankId(bankId);
     const bankData = banks[bankId] || banks['custom'];
-    const newCoords = JSON.parse(JSON.stringify(bankData.coordinates));
-    if (newCoords?.date && (newCoords.date.yearGap === undefined || newCoords.date.yearGap > 4.5)) {
-      newCoords.date.yearGap = 3.0;
-    }
-    setCoordinates(newCoords);
+    setCoordinates(cloneCoords(bankData));
     showToast(`Switched to ${bankData.name}`);
   };
 
@@ -86,11 +159,7 @@ export default function App() {
   const handleResetCoords = () => {
     const def = resetPresetToDefault(activeBankId);
     if (def) {
-      const resetCoords = JSON.parse(JSON.stringify(def.coordinates));
-      if (resetCoords?.date && (resetCoords.date.yearGap === undefined || resetCoords.date.yearGap > 4.5)) {
-        resetCoords.date.yearGap = 3.0;
-      }
-      setCoordinates(resetCoords);
+      setCoordinates(cloneCoords(def));
       setBanks(getSavedPresets());
       showToast(`Reset ${activeBankId.toUpperCase()} coordinates to defaults`);
     }
@@ -98,11 +167,11 @@ export default function App() {
 
   // Save current coordinates to active preset
   const handleSavePreset = () => {
-    const currentBank = banks[activeBankId];
-    currentBank.coordinates = coordinates;
-    savePreset(activeBankId, currentBank);
+    const currentBank = { ...banks[activeBankId], coordinates };
+    const ok = savePreset(activeBankId, currentBank);
     setBanks(getSavedPresets());
-    showToast(`Saved layout settings for ${currentBank.name}!`);
+    if (ok) showToast(`Saved layout settings for ${currentBank.name}!`);
+    else showToast('Could not save — browser storage is full or blocked.', 'error');
   };
 
   // Update a single coordinate via drag
@@ -152,72 +221,37 @@ export default function App() {
   };
 
   // Derived values for words and format
-  const rawWords = numberToIndianWords(formData.amount);
+  const chequeCheck = validateCheque(formData);
+  const amountOk = !chequeCheck.errors.amount;
+  const rawWords = amountOk ? numberToIndianWords(formData.amount, { style: formData.wordsStyle }) : '';
   const wordsSplit = splitChequeWords(rawWords, 48);
-  const formattedAmount = formatIndianCurrency(formData.amount);
-
-  // Injects precision millimeter positions into DOM before print
-  const injectPrintStyles = () => {
-    let styleTag = document.getElementById('cheque-print-positions');
-    if (!styleTag) {
-      styleTag = document.createElement('style');
-      styleTag.id = 'cheque-print-positions';
-      document.head.appendChild(styleTag);
-    }
-
-    const currentBank = banks[activeBankId] || { chequeWidth: 203, chequeHeight: 89 };
-    const c = coordinates;
-    const gx = globalOffsetX;
-    const gy = globalOffsetY;
-
-    styleTag.innerHTML = `
-      @media print {
-        @page {
-          size: ${currentBank.chequeWidth}mm ${currentBank.chequeHeight}mm;
-          margin: 0;
-        }
-        #chq-date-container {
-          position: absolute !important;
-          left: ${c.date.x + gx}mm !important;
-          top: ${c.date.y + gy}mm !important;
-          display: flex !important;
-          align-items: center !important;
-        }
-        #chq-digit-0, #chq-digit-1, #chq-digit-2, #chq-digit-3, #chq-digit-4, #chq-digit-5, #chq-digit-6, #chq-digit-7 {
-          width: ${c.date.boxWidth}mm !important;
-          height: ${c.date.boxHeight}mm !important;
-          text-align: center !important;
-          font-family: 'JetBrains Mono', 'Courier New', monospace !important;
-          font-size: ${c.date.fontSize}pt !important;
-          font-weight: 800 !important;
-          color: #000000 !important;
-        }
-        #chq-digit-0, #chq-digit-2, #chq-digit-4, #chq-digit-5, #chq-digit-6 {
-          margin-right: ${c.date.boxGap}mm !important;
-        }
-        #chq-digit-1 {
-          margin-right: ${c.date.groupGap || 2.5}mm !important;
-        }
-        #chq-digit-3 {
-          margin-right: ${(c.date.yearGap !== undefined && c.date.yearGap <= 4.5) ? c.date.yearGap : 3.0}mm !important;
-        }
-        #chq-payee { left: ${c.payee.x + gx}mm !important; top: ${c.payee.y + gy}mm !important; font-size: ${c.payee.fontSize || 13}pt !important; }
-        #chq-words-1 { left: ${c.wordsLine1.x + gx}mm !important; top: ${c.wordsLine1.y + gy}mm !important; font-size: ${c.wordsLine1.fontSize || 12}pt !important; }
-        #chq-words-2 { left: ${c.wordsLine2.x + gx}mm !important; top: ${c.wordsLine2.y + gy}mm !important; font-size: ${c.wordsLine2.fontSize || 12}pt !important; }
-        #chq-amount { left: ${c.amountNum.x + gx}mm !important; top: ${c.amountNum.y + gy}mm !important; font-size: ${c.amountNum.fontSize || 15}pt !important; }
-        #chq-crossing { left: ${c.crossing.x + gx}mm !important; top: ${c.crossing.y + gy}mm !important; }
-        #chq-bearer { left: ${c.bearerStrike.x + gx}mm !important; top: ${c.bearerStrike.y + gy}mm !important; width: ${c.bearerStrike.width || 14}mm !important; }
-        #chq-signatory { left: ${c.signatory.x + gx}mm !important; top: ${c.signatory.y + gy}mm !important; font-size: ${c.signatory.fontSize || 11}pt !important; }
-      }
-    `;
-  };
+  const formattedAmount = amountOk ? formatIndianCurrency(formData.amount) : '';
 
   // Print Cheque Handler
-  const handlePrintCheque = () => {
-    if (!formData.payee.trim()) {
-      alert('Please enter a Payee Name before printing.');
+  const handlePrintCheque = async () => {
+    if (printingRef.current) return; // a print is already in progress (double click)
+    const check = validateCheque(formData);
+    if (!check.ok) {
+      await askConfirm({
+        title: 'Fix these before printing',
+        message: Object.values(check.errors),
+        confirmLabel: 'OK',
+        hideCancel: true
+      });
       return;
     }
+    if (check.warnings.length) {
+      const go = await askConfirm({
+        title: 'Check before printing',
+        message: [...check.warnings, 'Print this cheque anyway?'],
+        confirmLabel: 'Print anyway'
+      });
+      if (!go) return;
+    }
+    if (printingRef.current) return;
+    printingRef.current = true;
+    // Re-enable once the print dialog has had time to open (and close, in browsers where print() blocks).
+    setTimeout(() => { printingRef.current = false; }, 1500);
 
     // Save to register
     const newRecords = saveChequeToHistory({
@@ -231,24 +265,23 @@ export default function App() {
     });
     setHistoryRecords(newRecords);
 
-    injectPrintStyles();
+    const currentBank = banks[activeBankId] || { chequeWidth: 203, chequeHeight: 89 };
     showToast('Cheque details logged. Opening Print dialog...');
-    setTimeout(() => {
-      window.print();
-    }, 300);
+    printWithPageStyle(
+      `@media print {
+        @page { size: ${currentBank.chequeWidth}mm ${currentBank.chequeHeight}mm; margin: 0; }
+        ${chequePositionsCss(coordinates, globalOffsetX, globalOffsetY)}
+      }`,
+      { delay: 300 }
+    );
   };
 
-  // Print Calibration Test Sheet
+  // Print Calibration Test Sheet (same positions as the real cheque, on plain A4)
   const handlePrintTestSheet = () => {
-    let testStyle = document.getElementById('test-calibration-style');
-    if (!testStyle) {
-      testStyle = document.createElement('style');
-      testStyle.id = 'test-calibration-style';
-      document.head.appendChild(testStyle);
-    }
-
-    testStyle.innerHTML = `
-      @media print {
+    setIsCalibrationOpen(false);
+    showToast('Printing Test Calibration Sheet on plain A4...');
+    printWithPageStyle(
+      `@media print {
         @page { size: A4; margin: 15mm; }
         .cheque-leaf {
           border: 2px dashed #000000 !important;
@@ -258,29 +291,24 @@ export default function App() {
           display: block !important;
           opacity: 0.8 !important;
         }
-      }
-    `;
-
-    setIsCalibrationOpen(false);
-    showToast('Printing Test Calibration Sheet on plain A4...');
-    setTimeout(() => {
-      window.print();
-      testStyle.remove();
-    }, 400);
+        ${chequePositionsCss(coordinates, globalOffsetX, globalOffsetY)}
+      }`,
+      { delay: 400 }
+    );
   };
 
   // History Actions
   const handleReloadHistory = (record) => {
-    setFormData({
+    setFormData((prev) => ({
+      ...prev,
       chequeNo: record.chequeNo,
       date: record.date,
       payee: record.payee,
-      amount: record.amount,
+      amount: String(record.amount),
       acPayee: record.acPayee,
       strikeBearer: true,
-      notNegotiable: false,
-      signatoryText: formData.signatoryText
-    });
+      notNegotiable: false
+    }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(`Loaded Cheque #${record.chequeNo} into editor!`);
   };
@@ -291,8 +319,14 @@ export default function App() {
     showToast('Record deleted.', 'info');
   };
 
-  const handleClearHistory = () => {
-    if (confirm('Are you sure you want to clear all cheque register records?')) {
+  const handleClearHistory = async () => {
+    const ok = await askConfirm({
+      title: 'Clear cheque register?',
+      message: 'All cheque register records in this browser will be deleted. Export CSV first if you need them.',
+      confirmLabel: 'Delete all records',
+      danger: true
+    });
+    if (ok) {
       clearChequeHistory();
       setHistoryRecords([]);
       showToast('Cheque register cleared.', 'info');
@@ -311,7 +345,7 @@ export default function App() {
   return (
     <>
       {/* Atmosphere Orbs */}
-      <div className="bg-ambient-glow print-hide">
+      <div className="bg-ambient-glow print-hide" aria-hidden="true">
         <div className="glow-orb-1" />
         <div className="glow-orb-2" />
       </div>
@@ -320,10 +354,7 @@ export default function App() {
         {/* Sidebar */}
         <Sidebar
           activeTool={activeTool}
-          onSelectTool={(toolId) => {
-            setActiveTool(toolId);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onSelectTool={selectTool}
           onScrollToHistory={() => {
             document.getElementById('section-history')?.scrollIntoView({ behavior: 'smooth' });
           }}
@@ -331,7 +362,7 @@ export default function App() {
         />
 
         {/* Main Content Area */}
-        <main className="main-content">
+        <main className="main-content" id="main-content">
           <TopNavbar
             activeTool={activeTool}
             banks={banks}
@@ -355,6 +386,8 @@ export default function App() {
                   onChange={handleFormChange}
                   activeBankName={banks[activeBankId]?.name || 'Standard'}
                   wordsPreview={rawWords}
+                  errors={chequeCheck.errors}
+                  warnings={chequeCheck.warnings}
                 />
 
                 {/* Right Column: Canvas Studio */}
@@ -396,27 +429,24 @@ export default function App() {
 
           {activeTool === 'dashboard' && (
             <DashboardView
-              onSelectTool={(toolId) => {
-                setActiveTool(toolId);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onSelectTool={selectTool}
               chequeHistoryCount={historyRecords.length}
               banksCount={Object.keys(banks).length}
             />
           )}
 
-          {activeTool === 'invoice' && <InvoiceTool />}
-          {activeTool === 'receipt' && <ReceiptTool />}
-          {activeTool === 'salary' && <SalarySlipTool />}
-          {activeTool === 'quotation' && <QuotationTool />}
-          {activeTool === 'challan' && <ChallanTool />}
-          {activeTool === 'calculator' && <GstCalculatorTool />}
-          {activeTool === 'converter' && <WordsConverterTool />}
-          {activeTool === 'bank-statement' && (
-            <Suspense fallback={<div className="bs-empty">Loading Bank Statement Converter…</div>}>
-              <BankStatementTool />
-            </Suspense>
-          )}
+          <Suspense fallback={<div className="bs-empty" role="status">Loading…</div>}>
+            {activeTool === 'invoice' && <InvoiceTool />}
+            {activeTool === 'receipt' && <ReceiptTool />}
+            {activeTool === 'salary' && <SalarySlipTool />}
+            {activeTool === 'quotation' && <QuotationTool />}
+            {activeTool === 'challan' && <ChallanTool />}
+            {activeTool === 'calculator' && <GstCalculatorTool />}
+            {activeTool === 'converter' && <WordsConverterTool />}
+            {activeTool === 'bank-statement' && <BankStatementTool />}
+            {activeTool === 'privacy' && <PrivacyPage onDataCleared={() => { setHistoryRecords([]); setBanks(getSavedPresets()); }} />}
+            {activeTool === 'terms' && <TermsPage />}
+          </Suspense>
         </main>
       </div>
 
@@ -432,16 +462,6 @@ export default function App() {
         }}
         onPrintTestSheet={handlePrintTestSheet}
       />
-
-      {/* Toast Notification */}
-      {toast && (
-        <div className="toast-container print-hide">
-          <div className={`toast toast-${toast.type}`}>
-            <span>{toast.type === 'success' ? '✅' : 'ℹ️'}</span>
-            <span>{toast.message}</span>
-          </div>
-        </div>
-      )}
     </>
   );
 }

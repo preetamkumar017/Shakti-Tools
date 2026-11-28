@@ -1,4 +1,6 @@
 import React from 'react';
+import { formatIndianCurrency } from '../utils/wordsConverter';
+import { formatDateIN } from '../utils/dates';
 
 export default function ChequeHistory({
   records,
@@ -47,18 +49,18 @@ export default function ChequeHistory({
               ) : (
                 records.map((r) => (
                   <tr key={r.id}>
-                    <td><strong>{r.date}</strong></td>
+                    <td><strong>{formatDateIN(r.date)}</strong></td>
                     <td><code>{r.chequeNo}</code></td>
                     <td><span className="dimension-badge">{r.bank}</span></td>
                     <td>{r.payee}</td>
                     <td>
                       <strong>
-                        ₹ {parseFloat(r.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        ₹ {formatIndianCurrency(r.amount) || '—'}
                       </strong>
                     </td>
                     <td>{r.acPayee ? '✅ Yes' : '❌ No'}</td>
                     <td style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                      {new Date(r.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(r.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: '6px' }}>
@@ -73,6 +75,7 @@ export default function ChequeHistory({
                           className="btn btn-secondary btn-sm"
                           onClick={() => onDelete(r.id)}
                           title="Delete record"
+                          aria-label={`Delete cheque ${r.chequeNo} record`}
                         >
                           ✕
                         </button>

@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { usePersistentState } from '../hooks/usePersistentState';
+import { todayLocalISO, formatDateIN } from '../utils/dates';
+import { parseAmount } from '../utils/gstMath';
+import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstinHint } from './ui/DocParts';
 
-const DEFAULT_CHALLAN = {
+const SAMPLE_CONSIGNOR_GSTIN = '07AAAAA0000A1Z5';
+
+const makeSampleChallan = () => ({
   challanNo: 'DC-2026/054',
-  date: new Date().toISOString().split('T')[0],
+  date: todayLocalISO(),
   poNo: 'PO-APEX/9921',
-  poDate: new Date(Date.now() - 3 * 86400000).toISOString().split('T')[0],
+  poDate: todayLocalISO(-3),
   ewayBillNo: '341098271625',
   transporterName: 'VRL Logistics Express',
   vehicleNo: 'DL 1M AA 4920',
@@ -12,7 +18,7 @@ const DEFAULT_CHALLAN = {
   consignor: {
     name: 'SHAKTI TOOLS & INDUSTRIAL ENTERPRISE',
     address: 'Plot No. 42, Industrial Area, Phase-II, New Delhi - 110020',
-    gstin: '07AAAAA0000A1Z5',
+    gstin: SAMPLE_CONSIGNOR_GSTIN,
     phone: '+91 98765 43210'
   },
   consignee: {
@@ -27,17 +33,26 @@ const DEFAULT_CHALLAN = {
     { id: 3, desc: 'High Pressure Cutting Coolant Fluid', hsn: '3403', qty: 4, unit: 'Drums', packages: '4 Steel Barrels' }
   ],
   remarks: 'Material dispatched for Job Order #481. Handle with care. Fragile precision machine tooling.'
-};
+});
+
+const makeBlankChallan = () => ({
+  challanNo: '',
+  date: todayLocalISO(),
+  poNo: '',
+  poDate: '',
+  ewayBillNo: '',
+  transporterName: '',
+  vehicleNo: '',
+  lrNo: '',
+  consignor: { name: '', address: '', gstin: '', phone: '' },
+  consignee: { name: '', address: '', gstin: '', contactPerson: '' },
+  items: [{ id: Date.now(), desc: '', hsn: '', qty: 1, unit: 'Nos', packages: '' }],
+  remarks: ''
+});
 
 export default function ChallanTool() {
-  const [data, setData] = useState(() => {
-    const saved = localStorage.getItem('shakti_tools_challan_data');
-    return saved ? JSON.parse(saved) : DEFAULT_CHALLAN;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('shakti_tools_challan_data', JSON.stringify(data));
-  }, [data]);
+  const [data, setData] = usePersistentState('shakti_tools_challan_data', makeSampleChallan);
+  const isSample = data.consignor.gstin === SAMPLE_CONSIGNOR_GSTIN;
 
   const updateConsignor = (f, v) => setData(p => ({ ...p, consignor: { ...p.consignor, [f]: v } }));
   const updateConsignee = (f, v) => setData(p => ({ ...p, consignee: { ...p.consignee, [f]: v } }));
@@ -61,9 +76,14 @@ export default function ChallanTool() {
     setData(p => ({ ...p, items: p.items.filter(it => it.id !== id) }));
   };
 
-  const handlePrint = () => window.print();
-  const handleReset = () => {
-    if (confirm('Reset challan to default sample?')) setData(DEFAULT_CHALLAN);
+  const getPrintWarnings = () => {
+    const w = [];
+    if (!data.challanNo.trim()) w.push('Challan number is empty.');
+    if (!data.consignee.name.trim()) w.push('Consignee name is empty.');
+    const bad = data.items.filter((it) => !(parseAmount(it.qty) > 0));
+    if (bad.length) w.push(`${bad.length} item row(s) have a missing, zero or negative quantity.`);
+    if (isSample) w.push('Sample consignor details are still in the challan (it will print marked SAMPLE).');
+    return w;
   };
 
   return (
@@ -75,62 +95,91 @@ export default function ChallanTool() {
             <h3>🚚 Delivery Challan & Dispatch Note</h3>
             <p>Generate Goods Dispatch Slips, Transport Gate Passes & Receiving Receipts</p>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn btn-secondary btn-sm" onClick={handleReset}>🔄 Reset</button>
-            <button className="btn btn-primary btn-sm" onClick={handlePrint}>🖨️ Print / Save PDF</button>
-          </div>
+          <DocActions
+            docName="challan"
+            setData={setData}
+            makeSample={makeSampleChallan}
+            makeBlank={makeBlankChallan}
+            getPrintWarnings={getPrintWarnings}
+          />
         </div>
+        <StorageNote />
+        <SampleBanner show={isSample} what="consignor details" />
 
         {/* Challan Meta */}
         <div className="form-card">
           <div className="form-card-title">1. Challan & Dispatch Info</div>
           <div className="form-grid-3">
             <div className="form-group">
-              <label className="form-label">Challan Number</label>
-              <input type="text" className="form-input" value={data.challanNo} onChange={(e) => setData({ ...data, challanNo: e.target.value })} />
+              <label className="form-label" htmlFor="challantoo-f1">Challan Number</label>
+              <input id="challantoo-f1" type="text" className="form-input" value={data.challanNo} onChange={(e) => setData({ ...data, challanNo: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Challan Date</label>
-              <input type="date" className="form-input" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
+              <label className="form-label" htmlFor="challantoo-f2">Challan Date</label>
+              <input id="challantoo-f2" type="date" className="form-input" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">E-Way Bill No</label>
-              <input type="text" className="form-input" value={data.ewayBillNo} onChange={(e) => setData({ ...data, ewayBillNo: e.target.value })} />
+              <label className="form-label" htmlFor="challantoo-f3">E-Way Bill No</label>
+              <input id="challantoo-f3" type="text" className="form-input" value={data.ewayBillNo} onChange={(e) => setData({ ...data, ewayBillNo: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">PO Reference No</label>
-              <input type="text" className="form-input" value={data.poNo} onChange={(e) => setData({ ...data, poNo: e.target.value })} />
+              <label className="form-label" htmlFor="challantoo-f4">PO Reference No</label>
+              <input id="challantoo-f4" type="text" className="form-input" value={data.poNo} onChange={(e) => setData({ ...data, poNo: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Vehicle Number</label>
-              <input type="text" className="form-input" value={data.vehicleNo} onChange={(e) => setData({ ...data, vehicleNo: e.target.value })} />
+              <label className="form-label" htmlFor="challantoo-f5">Vehicle Number</label>
+              <input id="challantoo-f5" type="text" className="form-input" value={data.vehicleNo} onChange={(e) => setData({ ...data, vehicleNo: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Transporter Name & LR No</label>
-              <input type="text" className="form-input" value={`${data.transporterName} (${data.lrNo})`} onChange={(e) => setData({ ...data, transporterName: e.target.value })} />
+              <label className="form-label" htmlFor="challantoo-f6">Transporter Name & LR No</label>
+              <input id="challantoo-f6" type="text" className="form-input" value={`${data.transporterName} (${data.lrNo})`} onChange={(e) => setData({ ...data, transporterName: e.target.value })} />
             </div>
           </div>
         </div>
 
-        {/* Consignor & Consignee */}
+        {/* Consignor (your company) */}
         <div className="form-card">
-          <div className="form-card-title">2. Consignee (Delivered To)</div>
+          <div className="form-card-title">2. Consignor (Your Company / Dispatched From)</div>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Consignee Name</label>
-              <input type="text" className="form-input" value={data.consignee.name} onChange={(e) => updateConsignee('name', e.target.value)} />
+              <label className="form-label" htmlFor="c-consignor-name">Company Name</label>
+              <input id="c-consignor-name" type="text" className="form-input" value={data.consignor.name} onChange={(e) => updateConsignor('name', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Consignee GSTIN</label>
-              <input type="text" className="form-input" value={data.consignee.gstin} onChange={(e) => updateConsignee('gstin', e.target.value)} />
+              <label className="form-label" htmlFor="c-consignor-gstin">GSTIN</label>
+              <input id="c-consignor-gstin" type="text" className="form-input" maxLength={15} value={data.consignor.gstin} onChange={(e) => updateConsignor('gstin', e.target.value.toUpperCase().replace(/\s/g, ''))} />
+              <GstinHint value={data.consignor.gstin} optional />
             </div>
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Delivery Address</label>
-              <input type="text" className="form-input" value={data.consignee.address} onChange={(e) => updateConsignee('address', e.target.value)} />
+              <label className="form-label" htmlFor="c-consignor-address">Address</label>
+              <input id="c-consignor-address" type="text" className="form-input" value={data.consignor.address} onChange={(e) => updateConsignor('address', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Attention / Contact Person</label>
-              <input type="text" className="form-input" value={data.consignee.contactPerson} onChange={(e) => updateConsignee('contactPerson', e.target.value)} />
+              <label className="form-label" htmlFor="c-consignor-phone">Phone</label>
+              <input id="c-consignor-phone" type="text" className="form-input" value={data.consignor.phone} onChange={(e) => updateConsignor('phone', e.target.value)} />
+            </div>
+          </div>
+        </div>
+
+        {/* Consignee */}
+        <div className="form-card">
+          <div className="form-card-title">3. Consignee (Delivered To)</div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label" htmlFor="challantoo-f7">Consignee Name</label>
+              <input id="challantoo-f7" type="text" className="form-input" value={data.consignee.name} onChange={(e) => updateConsignee('name', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="challantoo-f8">Consignee GSTIN</label>
+              <input id="challantoo-f8" type="text" className="form-input" value={data.consignee.gstin} onChange={(e) => updateConsignee('gstin', e.target.value)} />
+            </div>
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label" htmlFor="challantoo-f9">Delivery Address</label>
+              <input id="challantoo-f9" type="text" className="form-input" value={data.consignee.address} onChange={(e) => updateConsignee('address', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="challantoo-f10">Attention / Contact Person</label>
+              <input id="challantoo-f10" type="text" className="form-input" value={data.consignee.contactPerson} onChange={(e) => updateConsignee('contactPerson', e.target.value)} />
             </div>
           </div>
         </div>
@@ -138,7 +187,7 @@ export default function ChallanTool() {
         {/* Dispatched Items */}
         <div className="form-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <div className="form-card-title" style={{ margin: 0 }}>3. Goods Dispatched</div>
+            <div className="form-card-title" style={{ margin: 0 }}>4. Goods Dispatched</div>
             <button className="btn btn-secondary btn-sm" onClick={addItem}>➕ Add Item</button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -146,17 +195,17 @@ export default function ChallanTool() {
               <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr 2fr auto', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '6px' }}>
                 <input type="text" placeholder="Description" className="form-input" value={it.desc} onChange={(e) => updateItem(it.id, 'desc', e.target.value)} />
                 <input type="text" placeholder="HSN" className="form-input" value={it.hsn} onChange={(e) => updateItem(it.id, 'hsn', e.target.value)} />
-                <input type="number" placeholder="Qty" className="form-input" value={it.qty} onChange={(e) => updateItem(it.id, 'qty', e.target.value)} />
+                <input type="number" placeholder="Qty" aria-label="Quantity" min="0" step="any" className="form-input" value={it.qty} onChange={(e) => updateItem(it.id, 'qty', e.target.value)} />
                 <input type="text" placeholder="Unit" className="form-input" value={it.unit} onChange={(e) => updateItem(it.id, 'unit', e.target.value)} />
                 <input type="text" placeholder="Packaging (e.g. 2 Boxes)" className="form-input" value={it.packages} onChange={(e) => updateItem(it.id, 'packages', e.target.value)} />
-                <button type="button" onClick={() => removeItem(it.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>🗑️</button>
+                <button type="button" onClick={() => removeItem(it.id)} aria-label="Remove item" title="Remove item" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>🗑️</button>
               </div>
             ))}
           </div>
         </div>
 
         <div className="form-card">
-          <div className="form-card-title">4. Remarks / Dispatch Instructions</div>
+          <div className="form-card-title">5. Remarks / Dispatch Instructions</div>
           <textarea className="form-input" rows="2" value={data.remarks} onChange={(e) => setData({ ...data, remarks: e.target.value })} />
         </div>
       </div>
@@ -164,6 +213,7 @@ export default function ChallanTool() {
       {/* Preview Pane */}
       <div className="tool-preview-pane">
         <div className="a4-print-document" style={{ border: '2px solid #0f172a', padding: '24px', borderRadius: '6px', background: '#ffffff' }}>
+          <SampleWatermark show={isSample} />
           {/* Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #0f172a', paddingBottom: '14px', marginBottom: '14px' }}>
             <div>
@@ -177,7 +227,7 @@ export default function ChallanTool() {
               </div>
               <div style={{ marginTop: '8px', fontSize: '12px' }}>
                 <p><strong>Challan No:</strong> {data.challanNo}</p>
-                <p><strong>Date:</strong> {data.date}</p>
+                <p><strong>Date:</strong> {formatDateIN(data.date)}</p>
                 <p><strong>E-Way Bill:</strong> {data.ewayBillNo}</p>
               </div>
             </div>
@@ -196,7 +246,7 @@ export default function ChallanTool() {
               <span style={{ fontSize: '10px', fontWeight: '800', textTransform: 'uppercase', color: '#64748b' }}>Dispatch & Transport Details:</span>
               <p style={{ marginTop: '4px' }}><strong>Vehicle No:</strong> {data.vehicleNo}</p>
               <p><strong>Transporter:</strong> {data.transporterName}</p>
-              <p><strong>PO Reference:</strong> {data.poNo} (Dated: {data.poDate})</p>
+              <p><strong>PO Reference:</strong> {data.poNo} (Dated: {formatDateIN(data.poDate)})</p>
             </div>
           </div>
 

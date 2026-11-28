@@ -11,8 +11,34 @@ export const TOOLS_CONFIG = [
   { id: 'invoice', name: 'GST Tax Invoice', icon: '🧾', section: 'commercial', badge: 'Ready' },
   { id: 'quotation', name: 'Quotation / Estimate', icon: '📋', section: 'commercial', badge: 'Ready' },
   { id: 'challan', name: 'Delivery Challan', icon: '🚚', section: 'commercial', badge: 'Ready' },
-  { id: 'salary', name: 'Salary Slip Maker', icon: '📑', section: 'commercial', badge: 'Ready' }
+  { id: 'salary', name: 'Salary Slip Maker', icon: '📑', section: 'commercial', badge: 'Ready' },
+
+  { id: 'privacy', name: 'Privacy & Your Data', icon: '🔒', section: 'legal' },
+  { id: 'terms', name: 'Terms of Use', icon: '📄', section: 'legal' }
 ];
+
+export const TOOL_COUNT = TOOLS_CONFIG.filter((t) => t.section === 'banking' || t.section === 'commercial').length;
+
+const hrefFor = (id) => (id === 'dashboard' ? '#/' : `#/${id}`);
+
+/** Plain links (keyboard + middle-click work); a normal click is routed in-app. */
+function NavLink({ id, active, onSelect, children, ...rest }) {
+  return (
+    <a
+      href={hrefFor(id)}
+      className={`nav-item ${active ? 'active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        onSelect(id);
+      }}
+      {...rest}
+    >
+      {children}
+    </a>
+  );
+}
 
 export default function Sidebar({
   activeTool,
@@ -24,9 +50,9 @@ export default function Sidebar({
   const commercialTools = TOOLS_CONFIG.filter(t => t.section === 'commercial');
 
   return (
-    <aside className="sidebar print-hide" id="sidebar">
-      <div className="sidebar-header" style={{ cursor: 'pointer' }} onClick={() => onSelectTool('dashboard')}>
-        <div className="brand-icon">
+    <aside className="sidebar print-hide" id="sidebar" aria-label="Tools">
+      <a href="#/" className="sidebar-header" style={{ cursor: 'pointer', textDecoration: 'none', color: 'inherit' }} onClick={(e) => { e.preventDefault(); onSelectTool('dashboard'); }}>
+        <div className="brand-icon" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="2"/>
             <path d="M7 15h0M2 9.5h20M7 9.5v5.5"/>
@@ -36,7 +62,7 @@ export default function Sidebar({
           <h1>Shakti Tools</h1>
           <span className="brand-tag">Business Suite</span>
         </div>
-      </div>
+      </a>
 
       <div className="sidebar-content">
         {/* Hub Section */}
@@ -44,17 +70,13 @@ export default function Sidebar({
           <div className="nav-section-title">Suite Hub</div>
           <ul className="nav-list">
             <li>
-              <a
-                className={`nav-item ${activeTool === 'dashboard' ? 'active' : ''}`}
-                onClick={() => onSelectTool('dashboard')}
-                style={{ cursor: 'pointer' }}
-              >
-                <span className="nav-icon">🏠</span>
+              <NavLink id="dashboard" active={activeTool === 'dashboard'} onSelect={onSelectTool}>
+                <span className="nav-icon" aria-hidden="true">🏠</span>
                 <span>Dashboard Overview</span>
                 <span className={`nav-badge ${activeTool === 'dashboard' ? 'badge-active' : ''}`}>
-                  {TOOLS_CONFIG.filter((t) => t.section !== 'main').length} Tools
+                  {TOOL_COUNT} Tools
                 </span>
-              </a>
+              </NavLink>
             </li>
           </ul>
         </div>
@@ -64,17 +86,13 @@ export default function Sidebar({
           <ul className="nav-list">
             {bankingTools.map((t) => (
               <li key={t.id}>
-                <a
-                  className={`nav-item ${activeTool === t.id ? 'active' : ''}`}
-                  onClick={() => onSelectTool(t.id)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <span className="nav-icon">{t.icon}</span>
+                <NavLink id={t.id} active={activeTool === t.id} onSelect={onSelectTool}>
+                  <span className="nav-icon" aria-hidden="true">{t.icon}</span>
                   <span>{t.name}</span>
                   <span className={`nav-badge ${activeTool === t.id ? 'badge-active' : ''}`}>
                     {t.badge}
                   </span>
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -86,17 +104,13 @@ export default function Sidebar({
           <ul className="nav-list">
             {commercialTools.map((t) => (
               <li key={t.id}>
-                <a
-                  className={`nav-item ${activeTool === t.id ? 'active' : ''}`}
-                  onClick={() => onSelectTool(t.id)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <span className="nav-icon">{t.icon}</span>
+                <NavLink id={t.id} active={activeTool === t.id} onSelect={onSelectTool}>
+                  <span className="nav-icon" aria-hidden="true">{t.icon}</span>
                   <span>{t.name}</span>
                   <span className={`nav-badge ${activeTool === t.id ? 'badge-active' : ''}`}>
                     {t.badge}
                   </span>
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -108,16 +122,16 @@ export default function Sidebar({
             <div className="nav-section-title">Cheque Utilities</div>
             <ul className="nav-list">
               <li>
-                <a className="nav-item" onClick={onScrollToHistory} style={{ cursor: 'pointer' }}>
-                  <span className="nav-icon">📜</span>
+                <button type="button" className="nav-item nav-item-button" onClick={onScrollToHistory}>
+                  <span className="nav-icon" aria-hidden="true">📜</span>
                   <span>Cheque Register</span>
-                </a>
+                </button>
               </li>
               <li>
-                <a className="nav-item" onClick={onOpenCalibration} style={{ cursor: 'pointer' }}>
-                  <span className="nav-icon">⚙️</span>
+                <button type="button" className="nav-item nav-item-button" onClick={onOpenCalibration}>
+                  <span className="nav-icon" aria-hidden="true">⚙️</span>
                   <span>Printer Calibration</span>
-                </a>
+                </button>
               </li>
             </ul>
           </div>
@@ -125,8 +139,13 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-footer">
+        <nav className="sidebar-legal" aria-label="Legal">
+          <a href="#/privacy" onClick={(e) => { e.preventDefault(); onSelectTool('privacy'); }} aria-current={activeTool === 'privacy' ? 'page' : undefined}>Privacy &amp; your data</a>
+          <span aria-hidden="true">·</span>
+          <a href="#/terms" onClick={(e) => { e.preventDefault(); onSelectTool('terms'); }} aria-current={activeTool === 'terms' ? 'page' : undefined}>Terms</a>
+        </nav>
         <div className="user-mini">
-          <div className="user-avatar">ST</div>
+          <div className="user-avatar" aria-hidden="true">ST</div>
           <div className="user-info">
             <p>Admin Workspace</p>
             <span>Shakti Tools Suite</span>

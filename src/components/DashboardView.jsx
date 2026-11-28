@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { TOOLS_CONFIG } from './Sidebar';
 
 export default function DashboardView({
   onSelectTool,
@@ -263,7 +262,15 @@ export default function DashboardView({
               position: 'relative',
               cursor: 'pointer'
             }}
+            role="link"
+            tabIndex={0}
             onClick={() => onSelectTool(t.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectTool(t.id);
+              }
+            }}
             onMouseEnter={(e) => {
               e.currentTarget.style.borderColor = t.color;
               e.currentTarget.style.transform = 'translateY(-4px)';

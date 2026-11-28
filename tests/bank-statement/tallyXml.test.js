@@ -21,6 +21,7 @@ function assertWellFormed(xml) {
   assert.deepEqual(stack, [], 'all tags closed');
   const text = xml.replace(/<[^>]+>/g, '');
   assert.ok(!/&(?!(amp|lt|gt|quot|apos|#x[0-9A-F]+);)/.test(text), 'all & escaped');
+  // eslint-disable-next-line no-control-regex
   assert.ok(/^[\x09\x0A\x0D\x20-\x7E]*$/.test(xml), 'pure ASCII');
 }
 

@@ -1,18 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { numberToIndianWords, formatIndianCurrency } from '../utils/wordsConverter';
+import React from 'react';
+import { numberToIndianWords } from '../utils/wordsConverter';
+import { usePersistentState } from '../hooks/usePersistentState';
+import { todayLocalISO, formatDateIN } from '../utils/dates';
+import { computeGstDocument, formatPaise, formatRupees, parseAmount } from '../utils/gstMath';
+import { validateGstin } from '../utils/gstStates';
+import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstRateSelect, GstinHint } from './ui/DocParts';
 
-const DEFAULT_QUOTATION = {
+const SAMPLE_VENDOR_GSTIN = '07AAAAA0000A1Z5';
+
+const makeSampleQuotation = () => ({
   quoteNo: 'QT-2026/092',
-  date: new Date().toISOString().split('T')[0],
-  validUntil: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+  date: todayLocalISO(),
+  validUntil: todayLocalISO(30),
   subject: 'Commercial Quotation for Heavy Duty Workshop Tooling & Precision CNC Fixtures',
   vendor: {
     name: 'SHAKTI TOOLS & INDUSTRIAL ENTERPRISE',
     address: 'Plot No. 42, Industrial Area, Phase-II, New Delhi - 110020',
-    contactPerson: 'Preetam Sinha (Director)',
+    contactPerson: 'Sales Desk (Director)',
     phone: '+91 98765 43210',
     email: 'sales@shaktitools.in',
-    gstin: '07AAAAA0000A1Z5'
+    gstin: SAMPLE_VENDOR_GSTIN
   },
   client: {
     name: 'APEX ENGINEERING & FABRICATORS LTD',
@@ -29,17 +36,21 @@ const DEFAULT_QUOTATION = {
     { id: 4, desc: 'On-site Installation & Precision Laser Calibration', qty: 1, unit: 'Job', rate: 6500, gst: 18 }
   ],
   terms: '1. Prices quoted are ex-works New Delhi.\n2. Delivery timeline: 7 to 10 days from receipt of confirmed Purchase Order.\n3. Payment Terms: 50% advance along with PO, 50% against delivery.\n4. Warranty: 12 Months standard manufacturer replacement warranty.'
-};
+});
+
+const makeBlankQuotation = () => ({
+  quoteNo: '',
+  date: todayLocalISO(),
+  validUntil: todayLocalISO(30),
+  subject: '',
+  vendor: { name: '', address: '', contactPerson: '', phone: '', email: '', gstin: '' },
+  client: { name: '', address: '', contactPerson: '', phone: '', email: '', gstin: '' },
+  items: [{ id: Date.now(), desc: '', qty: 1, unit: 'Nos', rate: 0, gst: 18 }],
+  terms: ''
+});
 
 export default function QuotationTool() {
-  const [data, setData] = useState(() => {
-    const saved = localStorage.getItem('shakti_tools_quote_data');
-    return saved ? JSON.parse(saved) : DEFAULT_QUOTATION;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('shakti_tools_quote_data', JSON.stringify(data));
-  }, [data]);
+  const [data, setData] = usePersistentState('shakti_tools_quote_data', makeSampleQuotation);
 
   const updateVendor = (f, v) => setData(p => ({ ...p, vendor: { ...p.vendor, [f]: v } }));
   const updateClient = (f, v) => setData(p => ({ ...p, client: { ...p.client, [f]: v } }));
@@ -63,22 +74,24 @@ export default function QuotationTool() {
     setData(p => ({ ...p, items: p.items.filter(it => it.id !== id) }));
   };
 
-  // Calculations
-  const calculatedItems = data.items.map(it => {
-    const taxable = (parseFloat(it.qty) || 0) * (parseFloat(it.rate) || 0);
-    const gstRate = parseFloat(it.gst) || 0;
-    const taxAmt = (taxable * gstRate) / 100;
-    return { ...it, taxable, taxAmt, total: taxable + taxAmt };
-  });
+  // Inter-state when both GSTINs are present and their state codes differ.
+  const vendorState = validateGstin(data.vendor.gstin).stateCode;
+  const clientState = validateGstin(data.client.gstin).stateCode;
+  const interState = !!(vendorState && clientState && vendorState !== clientState);
+  const doc = computeGstDocument(data.items, { interState, rateKey: 'gst' });
+  const calculatedItems = doc.lines;
+  const words = numberToIndianWords(doc.grandTotal / 100);
+  const isSample = data.vendor.gstin === SAMPLE_VENDOR_GSTIN;
 
-  const subtotal = calculatedItems.reduce((a, b) => a + b.taxable, 0);
-  const totalTax = calculatedItems.reduce((a, b) => a + b.taxAmt, 0);
-  const grandTotal = subtotal + totalTax;
-  const words = numberToIndianWords(Math.round(grandTotal));
-
-  const handlePrint = () => window.print();
-  const handleReset = () => {
-    if (confirm('Reset quotation to default sample?')) setData(DEFAULT_QUOTATION);
+  const getPrintWarnings = () => {
+    const w = [];
+    if (!data.quoteNo.trim()) w.push('Quotation number is empty.');
+    if (!data.client.name.trim()) w.push('Client name is empty.');
+    if (data.validUntil && data.date && data.validUntil < data.date) w.push('"Valid until" is before the quotation date.');
+    const bad = data.items.filter((it) => !(parseAmount(it.qty) > 0) || !(parseAmount(it.rate) >= 0));
+    if (bad.length) w.push(`${bad.length} item row(s) have a missing, zero or negative quantity/rate.`);
+    if (isSample) w.push('Sample vendor details are still in the quotation (it will print marked SAMPLE).');
+    return w;
   };
 
   return (
@@ -90,58 +103,92 @@ export default function QuotationTool() {
             <h3>📋 Commercial Quotation & Estimate Maker</h3>
             <p>Create Professional B2B Quotes with Deliverables, Terms & Approvals</p>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn btn-secondary btn-sm" onClick={handleReset}>🔄 Reset</button>
-            <button className="btn btn-primary btn-sm" onClick={handlePrint}>🖨️ Print / Save PDF</button>
-          </div>
+          <DocActions
+            docName="quotation"
+            setData={setData}
+            makeSample={makeSampleQuotation}
+            makeBlank={makeBlankQuotation}
+            getPrintWarnings={getPrintWarnings}
+          />
         </div>
+        <StorageNote />
+        <SampleBanner show={isSample} what="vendor details" />
 
         {/* Metadata */}
         <div className="form-card">
           <div className="form-card-title">1. Quotation Details & Subject</div>
           <div className="form-grid-3">
             <div className="form-group">
-              <label className="form-label">Quotation Number</label>
-              <input type="text" className="form-input" value={data.quoteNo} onChange={(e) => setData({ ...data, quoteNo: e.target.value })} />
+              <label className="form-label" htmlFor="quotationt-f1">Quotation Number</label>
+              <input id="quotationt-f1" type="text" className="form-input" value={data.quoteNo} onChange={(e) => setData({ ...data, quoteNo: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Quotation Date</label>
-              <input type="date" className="form-input" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
+              <label className="form-label" htmlFor="quotationt-f2">Quotation Date</label>
+              <input id="quotationt-f2" type="date" className="form-input" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Valid Until</label>
-              <input type="date" className="form-input" value={data.validUntil} onChange={(e) => setData({ ...data, validUntil: e.target.value })} />
+              <label className="form-label" htmlFor="quotationt-f3">Valid Until</label>
+              <input id="quotationt-f3" type="date" className="form-input" value={data.validUntil} onChange={(e) => setData({ ...data, validUntil: e.target.value })} />
             </div>
             <div className="form-group" style={{ gridColumn: 'span 3' }}>
-              <label className="form-label">Quotation Title / Subject</label>
-              <input type="text" className="form-input" value={data.subject} onChange={(e) => setData({ ...data, subject: e.target.value })} />
+              <label className="form-label" htmlFor="quotationt-f4">Quotation Title / Subject</label>
+              <input id="quotationt-f4" type="text" className="form-input" value={data.subject} onChange={(e) => setData({ ...data, subject: e.target.value })} />
             </div>
           </div>
         </div>
 
-        {/* Vendor & Client */}
+        {/* Vendor (your company) */}
         <div className="form-card">
-          <div className="form-card-title">2. Client (Prepared For) Details</div>
+          <div className="form-card-title">2. Your Company (Vendor) Details</div>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Client Company Name</label>
-              <input type="text" className="form-input" value={data.client.name} onChange={(e) => updateClient('name', e.target.value)} />
+              <label className="form-label" htmlFor="q-vendor-name">Company Name</label>
+              <input id="q-vendor-name" type="text" className="form-input" value={data.vendor.name} onChange={(e) => updateVendor('name', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Attention / Contact Person</label>
-              <input type="text" className="form-input" value={data.client.contactPerson} onChange={(e) => updateClient('contactPerson', e.target.value)} />
+              <label className="form-label" htmlFor="q-vendor-gstin">Your GSTIN</label>
+              <input id="q-vendor-gstin" type="text" className="form-input" maxLength={15} value={data.vendor.gstin} onChange={(e) => updateVendor('gstin', e.target.value.toUpperCase().replace(/\s/g, ''))} />
+              <GstinHint value={data.vendor.gstin} optional />
             </div>
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Client Address</label>
-              <input type="text" className="form-input" value={data.client.address} onChange={(e) => updateClient('address', e.target.value)} />
+              <label className="form-label" htmlFor="q-vendor-address">Address</label>
+              <input id="q-vendor-address" type="text" className="form-input" value={data.vendor.address} onChange={(e) => updateVendor('address', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Client Phone / Email</label>
-              <input type="text" className="form-input" value={data.client.phone} onChange={(e) => updateClient('phone', e.target.value)} />
+              <label className="form-label" htmlFor="q-vendor-phone">Phone</label>
+              <input id="q-vendor-phone" type="text" className="form-input" value={data.vendor.phone} onChange={(e) => updateVendor('phone', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Client GSTIN</label>
-              <input type="text" className="form-input" value={data.client.gstin} onChange={(e) => updateClient('gstin', e.target.value)} />
+              <label className="form-label" htmlFor="q-vendor-email">Email</label>
+              <input id="q-vendor-email" type="email" className="form-input" value={data.vendor.email} onChange={(e) => updateVendor('email', e.target.value)} />
+            </div>
+          </div>
+        </div>
+
+        {/* Client */}
+        <div className="form-card">
+          <div className="form-card-title">3. Client (Prepared For) Details</div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label" htmlFor="quotationt-f5">Client Company Name</label>
+              <input id="quotationt-f5" type="text" className="form-input" value={data.client.name} onChange={(e) => updateClient('name', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="quotationt-f6">Attention / Contact Person</label>
+              <input id="quotationt-f6" type="text" className="form-input" value={data.client.contactPerson} onChange={(e) => updateClient('contactPerson', e.target.value)} />
+            </div>
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label" htmlFor="quotationt-f7">Client Address</label>
+              <input id="quotationt-f7" type="text" className="form-input" value={data.client.address} onChange={(e) => updateClient('address', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="quotationt-f8">Client Phone / Email</label>
+              <input id="quotationt-f8" type="text" className="form-input" value={data.client.phone} onChange={(e) => updateClient('phone', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="quotationt-f9">Client GSTIN</label>
+              <input id="quotationt-f9" type="text" className="form-input" maxLength={15} value={data.client.gstin} onChange={(e) => updateClient('gstin', e.target.value.toUpperCase().replace(/\s/g, ''))} />
+              <GstinHint value={data.client.gstin} optional />
             </div>
           </div>
         </div>
@@ -149,24 +196,18 @@ export default function QuotationTool() {
         {/* Items */}
         <div className="form-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <div className="form-card-title" style={{ margin: 0 }}>3. Scope of Work / Products & Rates</div>
+            <div className="form-card-title" style={{ margin: 0 }}>4. Scope of Work / Products & Rates</div>
             <button className="btn btn-secondary btn-sm" onClick={addItem}>➕ Add Item</button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {data.items.map((it) => (
               <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1.2fr 1fr auto', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '6px' }}>
                 <input type="text" placeholder="Description" className="form-input" value={it.desc} onChange={(e) => updateItem(it.id, 'desc', e.target.value)} />
-                <input type="number" placeholder="Qty" className="form-input" value={it.qty} onChange={(e) => updateItem(it.id, 'qty', e.target.value)} />
+                <input type="number" placeholder="Qty" aria-label="Quantity" min="0" step="any" className="form-input" value={it.qty} onChange={(e) => updateItem(it.id, 'qty', e.target.value)} />
                 <input type="text" placeholder="Unit" className="form-input" value={it.unit} onChange={(e) => updateItem(it.id, 'unit', e.target.value)} />
-                <input type="number" placeholder="Rate (₹)" className="form-input" value={it.rate} onChange={(e) => updateItem(it.id, 'rate', e.target.value)} />
-                <select className="form-input" value={it.gst} onChange={(e) => updateItem(it.id, 'gst', e.target.value)}>
-                  <option value="0">0%</option>
-                  <option value="5">5%</option>
-                  <option value="12">12%</option>
-                  <option value="18">18%</option>
-                  <option value="28">28%</option>
-                </select>
-                <button type="button" onClick={() => removeItem(it.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>🗑️</button>
+                <input type="number" placeholder="Rate (₹)" aria-label="Rate in rupees" min="0" step="0.01" className="form-input" value={it.rate} onChange={(e) => updateItem(it.id, 'rate', e.target.value)} />
+                <GstRateSelect aria-label="GST rate" value={it.gst} onChange={(v) => updateItem(it.id, 'gst', v)} />
+                <button type="button" onClick={() => removeItem(it.id)} aria-label="Remove item" title="Remove item" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>🗑️</button>
               </div>
             ))}
           </div>
@@ -174,7 +215,7 @@ export default function QuotationTool() {
 
         {/* Terms */}
         <div className="form-card">
-          <div className="form-card-title">4. Terms & Conditions</div>
+          <div className="form-card-title">5. Terms & Conditions</div>
           <textarea className="form-input" rows="3" value={data.terms} onChange={(e) => setData({ ...data, terms: e.target.value })} />
         </div>
       </div>
@@ -182,6 +223,7 @@ export default function QuotationTool() {
       {/* Preview Pane */}
       <div className="tool-preview-pane">
         <div className="a4-print-document" style={{ border: '2px solid #0f172a', padding: '24px', borderRadius: '6px', background: '#ffffff' }}>
+          <SampleWatermark show={isSample} />
           {/* Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #0f172a', paddingBottom: '14px', marginBottom: '14px' }}>
             <div>
@@ -196,8 +238,8 @@ export default function QuotationTool() {
               </div>
               <div style={{ marginTop: '8px', fontSize: '12px' }}>
                 <p><strong>Quote No:</strong> {data.quoteNo}</p>
-                <p><strong>Date:</strong> {data.date}</p>
-                <p><strong>Valid Until:</strong> {data.validUntil}</p>
+                <p><strong>Date:</strong> {formatDateIN(data.date)}</p>
+                <p><strong>Valid Until:</strong> {formatDateIN(data.validUntil)}</p>
               </div>
             </div>
           </div>
@@ -233,9 +275,9 @@ export default function QuotationTool() {
                   <td style={{ padding: '7px 6px', textAlign: 'center', color: '#64748b' }}>{idx + 1}</td>
                   <td style={{ padding: '7px 6px', fontWeight: '600', color: '#0f172a' }}>{it.desc || 'Item'}</td>
                   <td style={{ padding: '7px 6px', textAlign: 'center' }}>{it.qty} {it.unit}</td>
-                  <td style={{ padding: '7px 6px', textAlign: 'right' }}>{parseFloat(it.rate).toFixed(2)}</td>
+                  <td style={{ padding: '7px 6px', textAlign: 'right' }}>{formatRupees(it.rate)}</td>
                   <td style={{ padding: '7px 6px', textAlign: 'center' }}>{it.gst}%</td>
-                  <td style={{ padding: '7px 6px', textAlign: 'right', fontWeight: '700' }}>{it.total.toFixed(2)}</td>
+                  <td style={{ padding: '7px 6px', textAlign: 'right', fontWeight: '700' }}>{formatPaise(it.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -252,15 +294,15 @@ export default function QuotationTool() {
             <div style={{ fontSize: '11px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #e2e8f0' }}>
                 <span>Subtotal (Excl. Tax):</span>
-                <strong>₹ {subtotal.toFixed(2)}</strong>
+                <strong>₹ {formatPaise(doc.taxable)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #e2e8f0' }}>
                 <span>Estimated Taxes (GST):</span>
-                <strong>₹ {totalTax.toFixed(2)}</strong>
+                <strong>₹ {formatPaise(doc.tax)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderTop: '2px solid #0f172a', borderBottom: '2px solid #0f172a', marginTop: '6px', fontSize: '14px', fontWeight: '800', color: '#0f172a' }}>
                 <span>Grand Total:</span>
-                <span>₹ {Math.round(grandTotal).toLocaleString('en-IN')}/-</span>
+                <span>₹ {formatPaise(doc.grandTotal)}</span>
               </div>
             </div>
           </div>

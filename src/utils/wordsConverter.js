@@ -1,92 +1,94 @@
 /**
- * Number to Words Converter (Specialized for Indian Financial & Cheque Printing Format)
- * Handles: Crores, Lakhs, Thousands, Hundreds, Units, and Paise.
+ * Number to Words Converter (Indian numbering: Crore, Lakh, Thousand) for cheques and documents.
+ *
+ * Amounts are handled in integer paise, so 1.005 → 1.01 and float noise cannot drop a paisa.
+ * Invalid, negative or out-of-range input returns '' — never "Zero" or "undefined" —
+ * so callers can show a validation message instead of printing wrong words.
  */
+import { parseAmount, roundHalfUp } from './gstMath.js';
 
 const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
   'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
 const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 
-function convertTwoDigits(n) {
+/** Largest amount converted: ₹9,99,99,99,99,999.99 (just under 10 lakh crore). */
+export const MAX_WORDS_AMOUNT = 9999999999999.99;
+
+function twoDigits(n) {
   if (n < 20) return units[n];
-  const ten = Math.floor(n / 10);
   const unit = n % 10;
-  return tens[ten] + (unit ? ' ' + units[unit] : '');
+  return tens[Math.floor(n / 10)] + (unit ? ' ' + units[unit] : '');
 }
 
-function convertThreeDigits(n) {
+function threeDigits(n) {
   const hundred = Math.floor(n / 100);
   const rest = n % 100;
-  let str = '';
-  if (hundred > 0) {
-    str += units[hundred] + ' Hundred';
-    if (rest > 0) str += ' and ';
-  }
-  if (rest > 0) {
-    str += convertTwoDigits(rest);
-  }
-  return str;
+  const parts = [];
+  if (hundred > 0) parts.push(units[hundred] + ' Hundred' + (rest > 0 ? ' and' : ''));
+  if (rest > 0) parts.push(twoDigits(rest));
+  return parts.join(' ');
+}
+
+/** 0 … 99,99,999 */
+function belowCrore(n) {
+  const lakhs = Math.floor(n / 100000);
+  const thousands = Math.floor((n % 100000) / 1000);
+  const rest = n % 1000;
+  const parts = [];
+  if (lakhs) parts.push(twoDigits(lakhs) + ' Lakh');
+  if (thousands) parts.push(twoDigits(thousands) + ' Thousand');
+  if (rest) parts.push(threeDigits(rest));
+  return parts.join(' ');
+}
+
+/** Any non-negative integer in Indian words ('' for 0). 1000 crore → "One Thousand Crore". */
+export function integerToIndianWords(n) {
+  if (n < 10000000) return belowCrore(n);
+  const crores = Math.floor(n / 10000000);
+  const rest = n % 10000000;
+  return [integerToIndianWords(crores) + ' Crore', belowCrore(rest)].filter(Boolean).join(' ');
 }
 
 /**
- * Converts a number to Indian Currency words (Rupees and Paise)
- * @param {number|string} amount 
- * @returns {string} e.g., "One Lakh Twenty Five Thousand Four Hundred and Fifty Rupees Only"
+ * Parse a form amount to integer paise.
+ * @returns {number|null} null when empty, not a number, negative or above MAX_WORDS_AMOUNT
  */
-export function numberToIndianWords(amount) {
-  if (amount === null || amount === undefined || amount === '') return '';
-  const num = parseFloat(amount);
-  if (isNaN(num) || num === 0) return 'Zero Rupees Only';
+export function amountToPaise(amount) {
+  const n = parseAmount(amount);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_WORDS_AMOUNT) return null;
+  return roundHalfUp(n * 100);
+}
 
-  const parts = num.toFixed(2).split('.');
-  let integerPart = parseInt(parts[0], 10);
-  const decimalPart = parseInt(parts[1], 10);
+/**
+ * @param {number|string} amount
+ * @param {{ style?: 'suffix'|'prefix' }} [opts]
+ *   suffix (default): "One Lakh Twenty Five Thousand Rupees and Fifty Paise Only"
+ *   prefix (bank style): "Rupees One Lakh Twenty Five Thousand and Paise Fifty Only"
+ * @returns {string} '' for empty/invalid/negative/out-of-range input
+ */
+export function numberToIndianWords(amount, { style = 'suffix' } = {}) {
+  if (amount === null || amount === undefined || String(amount).trim() === '') return '';
+  const paise = amountToPaise(amount);
+  if (paise === null) return '';
 
-  if (integerPart === 0 && decimalPart > 0) {
-    return convertTwoDigits(decimalPart) + ' Paise Only';
+  const rupees = Math.floor(paise / 100);
+  const p = paise % 100;
+  const rw = integerToIndianWords(rupees);
+  const pw = twoDigits(p);
+
+  if (style === 'prefix') {
+    return `Rupees ${rw || 'Zero'}${p ? ` and Paise ${pw}` : ''} Only`;
   }
 
-  let words = '';
-
-  // Crores (>= 1,00,00,000)
-  const crores = Math.floor(integerPart / 10000000);
-  integerPart %= 10000000;
-  if (crores > 0) {
-    words += (crores >= 100 ? convertThreeDigits(crores) : convertTwoDigits(crores)) + ' Crore ';
-  }
-
-  // Lakhs (>= 1,00,000)
-  const lakhs = Math.floor(integerPart / 100000);
-  integerPart %= 100000;
-  if (lakhs > 0) {
-    words += convertTwoDigits(lakhs) + ' Lakh ';
-  }
-
-  // Thousands (>= 1,000)
-  const thousands = Math.floor(integerPart / 1000);
-  integerPart %= 1000;
-  if (thousands > 0) {
-    words += convertTwoDigits(thousands) + ' Thousand ';
-  }
-
-  // Hundreds & below
-  if (integerPart > 0) {
-    words += convertThreeDigits(integerPart) + ' ';
-  }
-
-  words = words.trim() + ' Rupees';
-
-  if (decimalPart > 0) {
-    words += ' and ' + convertTwoDigits(decimalPart) + ' Paise';
-  }
-
-  words += ' Only';
-  return words;
+  if (rupees === 0 && p === 0) return 'Zero Rupees Only';
+  if (rupees === 0) return `${pw} ${p === 1 ? 'Paisa' : 'Paise'} Only`;
+  const rupeeWord = rupees === 1 ? 'Rupee' : 'Rupees';
+  return `${rw} ${rupeeWord}${p ? ` and ${pw} ${p === 1 ? 'Paisa' : 'Paise'}` : ''} Only`;
 }
 
 /**
  * Automatically splits words into two lines for standard cheque format
- * @param {string} words 
+ * @param {string} words
  * @param {number} maxLine1Length approximate character limit for line 1
  * @returns {{line1: string, line2: string}}
  */
@@ -100,8 +102,7 @@ export function splitChequeWords(words, maxLine1Length = 50) {
   let line1 = '';
   let line2 = '';
 
-  for (let i = 0; i < wordsArr.length; i++) {
-    const word = wordsArr[i];
+  for (const word of wordsArr) {
     if ((line1 + (line1 ? ' ' : '') + word).length <= maxLine1Length && line2 === '') {
       line1 += (line1 ? ' ' : '') + word;
     } else {
@@ -114,12 +115,12 @@ export function splitChequeWords(words, maxLine1Length = 50) {
 
 /**
  * Formats a number to Indian currency format with commas
- * e.g., 150000 -> 1,50,000.00
+ * e.g., 150000 -> 1,50,000.00 ; invalid -> ''
  */
 export function formatIndianCurrency(amount) {
-  if (amount === '' || isNaN(amount)) return '';
-  const num = parseFloat(amount);
-  return num.toLocaleString('en-IN', {
+  const n = parseAmount(amount);
+  if (!Number.isFinite(n)) return '';
+  return (roundHalfUp(n * 100) / 100).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });

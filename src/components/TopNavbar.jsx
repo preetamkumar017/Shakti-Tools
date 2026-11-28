@@ -1,6 +1,7 @@
 import React from 'react';
 import { BANK_CATEGORIES } from '../utils/presets';
 import { TOOLS_CONFIG } from './Sidebar';
+import { printA4 } from '../utils/print';
 
 export default function TopNavbar({
   activeTool = 'cheque',
@@ -30,7 +31,7 @@ export default function TopNavbar({
     <header className="top-navbar print-hide">
       <div className="top-nav-left">
         <div className="tool-indicator">
-          <div className="tool-icon-pill">{currentTool.icon}</div>
+          <div className="tool-icon-pill" aria-hidden="true">{currentTool.icon}</div>
           <div className="tool-title-group">
             <h2>{currentTool.name}</h2>
             <p>
@@ -112,7 +113,7 @@ export default function TopNavbar({
         ) : isPrintableDoc ? (
           <button
             className="btn btn-primary"
-            onClick={() => window.print()}
+            onClick={printA4}
             title="Print or Save PDF"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

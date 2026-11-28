@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { formatIndianCurrency, numberToIndianWords } from '../utils/wordsConverter';
+import { addGst, removeGst, formatPaise, parseAmount, roundHalfUp, GST_SLABS, GST_LEGACY_RATES } from '../utils/gstMath';
+import { useToast } from './ui/FeedbackProvider';
 
 export default function GstCalculatorTool() {
   const [calcType, setCalcType] = useState('add'); // 'add', 'remove', 'margin'
@@ -11,32 +12,51 @@ export default function GstCalculatorTool() {
   const [costPrice, setCostPrice] = useState('5000');
   const [marginPercent, setMarginPercent] = useState('25');
 
-  const copyToClipboard = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const [interState, setInterState] = useState(false);
+  const toast = useToast();
+
+  const copyToClipboard = async (text, key) => {
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      toast('Could not copy — your browser blocked clipboard access. Select the amount and copy it manually.', 'error');
+    }
   };
 
-  const numAmt = parseFloat(amount) || 0;
-  const rate = parseFloat(gstRate) || 0;
+  const amt = parseAmount(amount);
+  const rateNum = parseAmount(gstRate);
+  const rate = Number.isFinite(rateNum) ? rateNum : 0;
+  const inputError =
+    String(amount).trim() !== '' && (!Number.isFinite(amt) || amt < 0) ? 'Enter an amount of ₹0 or more.'
+      : String(gstRate).trim() !== '' && (!Number.isFinite(rateNum) || rateNum < 0 || rateNum > 100) ? 'GST rate must be between 0 and 100%.'
+      : '';
+  const safeAmt = !inputError && Number.isFinite(amt) ? amt : 0;
 
-  // Add GST calculations
-  const addGstTax = (numAmt * rate) / 100;
-  const addGstTotal = numAmt + addGstTax;
-
-  // Remove GST calculations (Reverse extraction)
-  // Base = Gross / (1 + Rate/100)
-  const removeGstBase = numAmt / (1 + rate / 100);
-  const removeGstTax = numAmt - removeGstBase;
+  // All money in integer paise (see utils/gstMath.js)
+  const fwd = addGst(safeAmt, rate, interState);
+  const rev = removeGst(safeAmt, rate, interState);
+  const f = formatPaise;
 
   // Margin calculations
-  const cp = parseFloat(costPrice) || 0;
-  const mp = parseFloat(marginPercent) || 0;
-  // Selling Price with Margin: SP = CP / (1 - Margin/100) or Markup: CP * (1 + Markup/100)
-  const marginProfit = (cp * mp) / (100 - mp);
-  const sellingPriceMargin = cp + (mp < 100 ? marginProfit : 0);
-  const markupProfit = (cp * mp) / 100;
-  const sellingPriceMarkup = cp + markupProfit;
+  const cp = parseAmount(costPrice);
+  const mp = parseAmount(marginPercent);
+  const cpOk = Number.isFinite(cp) && cp >= 0;
+  const mpOk = Number.isFinite(mp) && mp >= 0;
+  const marginValid = cpOk && mpOk && mp < 100;
+  const marginError = !cpOk ? 'Enter a cost price of ₹0 or more.'
+    : !mpOk ? 'Enter a percentage of 0 or more.'
+    : mp >= 100 ? 'A gross margin must be below 100% (at 100% the selling price would be infinite). The markup option below still works.'
+    : '';
+  const cpPaise = cpOk ? roundHalfUp(cp * 100) : 0;
+  // Margin is a share of the selling price: SP = CP / (1 − m); markup is added on cost: SP = CP × (1 + m)
+  const sellingPriceMargin = marginValid ? roundHalfUp(cpPaise / (1 - mp / 100)) : 0;
+  const marginProfit = sellingPriceMargin - cpPaise;
+  const sellingPriceMarkup = cpOk && mpOk ? roundHalfUp(cpPaise * (1 + mp / 100)) : 0;
+  const markupProfit = sellingPriceMarkup - cpPaise;
+  const halfRate = (rate / 2).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 
   return (
     <div className="tool-view-container" style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
@@ -81,15 +101,18 @@ export default function GstCalculatorTool() {
             </h3>
 
             <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label className="form-label">
+              <label className="form-label" htmlFor="gstcalcula-f1">
                 {calcType === 'add' ? 'Initial Net Amount (₹)' : 'Total Gross Amount including GST (₹)'}
               </label>
               <div className="input-with-icon">
                 <span className="input-icon">₹</span>
-                <input
+                <input id="gstcalcula-f1"
                   type="number"
                   className="form-input"
                   style={{ fontSize: '18px', fontWeight: '700', paddingLeft: '32px' }}
+                  min="0"
+                  step="0.01"
+                  aria-label="Amount in rupees"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
@@ -97,9 +120,9 @@ export default function GstCalculatorTool() {
             </div>
 
             <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label className="form-label">Select Standard GST Slab Rate (%)</label>
+              <label className="form-label" htmlFor="gst-custom-rate">Select Standard GST Slab Rate (%)</label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-                {[0, 5, 12, 18, 28].map((slab) => (
+                {GST_SLABS.map((slab) => (
                   <button
                     key={slab}
                     type="button"
@@ -112,9 +135,13 @@ export default function GstCalculatorTool() {
                 ))}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Or Custom Rate:</span>
+                <label htmlFor="gst-custom-rate" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Or Custom Rate:</label>
                 <input
+                  id="gst-custom-rate"
                   type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
                   className="form-input"
                   style={{ width: '80px' }}
                   value={gstRate}
@@ -122,6 +149,14 @@ export default function GstCalculatorTool() {
                 />
                 <span>%</span>
               </div>
+              <p className="form-card-note">
+                Slabs after the Sep-2025 GST rate change. Legacy rates ({GST_LEGACY_RATES.join('% / ')}%) and special rates can be typed as a custom rate.
+              </p>
+              <label className="checkbox-row">
+                <input type="checkbox" checked={interState} onChange={(e) => setInterState(e.target.checked)} />
+                <span>Inter-state supply (IGST instead of CGST + SGST)</span>
+              </label>
+              {inputError && <p className="field-error" role="alert">{inputError}</p>}
             </div>
           </div>
 
@@ -137,24 +172,17 @@ export default function GstCalculatorTool() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--border-glass)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Net Base Amount:</span>
-                    <strong style={{ fontSize: '16px' }}>₹ {numAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    <strong style={{ fontSize: '16px' }}>₹ {f(fwd.base)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>CGST ({(rate / 2).toFixed(1)}%):</span>
-                    <span style={{ color: '#38bdf8' }}>₹ {(addGstTax / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>SGST / UTGST ({(rate / 2).toFixed(1)}%):</span>
-                    <span style={{ color: '#38bdf8' }}>₹ {(addGstTax / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
+                  <TaxSplitRows t={fwd} interState={interState} rate={rate} halfRate={halfRate} f={f} prefix="" />
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Total GST Tax Amount:</span>
-                    <strong style={{ color: '#f59e0b' }}>₹ {addGstTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    <strong style={{ color: '#f59e0b' }}>₹ {f(fwd.tax)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 0', borderTop: '2px solid var(--primary)', marginTop: '8px', fontSize: '18px' }}>
                     <span style={{ fontWeight: '800' }}>Gross Amount (Payable):</span>
                     <strong style={{ color: '#10b981', fontFamily: "'JetBrains Mono', monospace" }}>
-                      ₹ {addGstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      ₹ {f(fwd.gross)}
                     </strong>
                   </div>
                 </div>
@@ -162,24 +190,17 @@ export default function GstCalculatorTool() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--border-glass)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Gross Amount (MRP):</span>
-                    <strong style={{ fontSize: '16px' }}>₹ {numAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    <strong style={{ fontSize: '16px' }}>₹ {f(rev.gross)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Extracted CGST ({(rate / 2).toFixed(1)}%):</span>
-                    <span style={{ color: '#38bdf8' }}>₹ {(removeGstTax / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Extracted SGST ({(rate / 2).toFixed(1)}%):</span>
-                    <span style={{ color: '#38bdf8' }}>₹ {(removeGstTax / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
+                  <TaxSplitRows t={rev} interState={interState} rate={rate} halfRate={halfRate} f={f} prefix="Extracted " />
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Total Embedded Tax:</span>
-                    <strong style={{ color: '#f59e0b' }}>₹ {removeGstTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    <strong style={{ color: '#f59e0b' }}>₹ {f(rev.tax)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 0', borderTop: '2px solid var(--primary)', marginTop: '8px', fontSize: '18px' }}>
                     <span style={{ fontWeight: '800' }}>Actual Net Base Price:</span>
                     <strong style={{ color: '#10b981', fontFamily: "'JetBrains Mono', monospace" }}>
-                      ₹ {removeGstBase.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      ₹ {f(rev.base)}
                     </strong>
                   </div>
                 </div>
@@ -190,7 +211,7 @@ export default function GstCalculatorTool() {
               className="btn btn-secondary"
               style={{ width: '100%', marginTop: '20px' }}
               onClick={() => {
-                const total = calcType === 'add' ? addGstTotal.toFixed(2) : removeGstBase.toFixed(2);
+                const total = ((calcType === 'add' ? fwd.gross : rev.base) / 100).toFixed(2);
                 copyToClipboard(total, 'result');
               }}
             >
@@ -207,13 +228,16 @@ export default function GstCalculatorTool() {
             </h3>
 
             <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label className="form-label">Cost Price / Purchase Price (CP)</label>
+              <label className="form-label" htmlFor="gstcalcula-f2">Cost Price / Purchase Price (CP)</label>
               <div className="input-with-icon">
                 <span className="input-icon">₹</span>
-                <input
+                <input id="gstcalcula-f2"
                   type="number"
                   className="form-input"
                   style={{ fontSize: '18px', fontWeight: '700', paddingLeft: '32px' }}
+                  min="0"
+                  step="0.01"
+                  aria-label="Cost price in rupees"
                   value={costPrice}
                   onChange={(e) => setCostPrice(e.target.value)}
                 />
@@ -221,7 +245,7 @@ export default function GstCalculatorTool() {
             </div>
 
             <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label className="form-label">Target Margin / Markup (%)</label>
+              <label className="form-label" htmlFor="gstcalcula-f3">Target Margin / Markup (%)</label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 {[10, 15, 20, 25, 30, 40, 50].map((m) => (
                   <button
@@ -235,12 +259,16 @@ export default function GstCalculatorTool() {
                   </button>
                 ))}
               </div>
-              <input
+              <input id="gstcalcula-f3"
                 type="number"
+                min="0"
+                step="0.01"
+                aria-label="Margin or markup percent"
                 className="form-input"
                 value={marginPercent}
                 onChange={(e) => setMarginPercent(e.target.value)}
               />
+              {marginError && <p className="field-error" role="alert">{marginError}</p>}
             </div>
           </div>
 
@@ -255,10 +283,10 @@ export default function GstCalculatorTool() {
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>% of Selling Price</span>
               </div>
               <div style={{ fontSize: '22px', fontWeight: '800', color: '#10b981', margin: '6px 0', fontFamily: "'JetBrains Mono', monospace" }}>
-                ₹ {sellingPriceMargin.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                {marginValid ? `₹ ${f(sellingPriceMargin)}` : '—'}
               </div>
               <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Profit: ₹ {marginProfit.toFixed(2)} | Revenue Share: {mp}%
+                {marginValid ? `Profit: ₹ ${f(marginProfit)} | Revenue Share: ${mp}%` : 'Not possible at this percentage'}
               </p>
             </div>
 
@@ -268,15 +296,39 @@ export default function GstCalculatorTool() {
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>% on Cost Price</span>
               </div>
               <div style={{ fontSize: '22px', fontWeight: '800', color: '#34d399', margin: '6px 0', fontFamily: "'JetBrains Mono', monospace" }}>
-                ₹ {sellingPriceMarkup.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                ₹ {f(sellingPriceMarkup)}
               </div>
               <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Profit: ₹ {markupProfit.toFixed(2)} | Added to Cost: {mp}%
+                Profit: ₹ {f(markupProfit)} | Added to Cost: {mpOk ? mp : 0}%
               </p>
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function TaxSplitRows({ t, interState, rate, halfRate, f, prefix }) {
+  const row = { display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' };
+  if (interState) {
+    return (
+      <div style={row}>
+        <span style={{ color: 'var(--text-muted)' }}>{prefix}IGST ({rate}%):</span>
+        <span style={{ color: '#38bdf8' }}>₹ {f(t.igst)}</span>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div style={row}>
+        <span style={{ color: 'var(--text-muted)' }}>{prefix}CGST ({halfRate}%):</span>
+        <span style={{ color: '#38bdf8' }}>₹ {f(t.cgst)}</span>
+      </div>
+      <div style={row}>
+        <span style={{ color: 'var(--text-muted)' }}>{prefix}SGST / UTGST ({halfRate}%):</span>
+        <span style={{ color: '#38bdf8' }}>₹ {f(t.sgst)}</span>
+      </div>
+    </>
   );
 }

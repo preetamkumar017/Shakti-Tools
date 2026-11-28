@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { numberToIndianWords, splitChequeWords, formatIndianCurrency } from '../utils/wordsConverter';
+import { numberToIndianWords, splitChequeWords } from '../utils/wordsConverter';
+import { useToast } from './ui/FeedbackProvider';
 
 const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -19,17 +20,27 @@ export default function WordsConverterTool() {
 
   const [copiedKey, setCopiedKey] = useState(null);
 
-  const copyToClipboard = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const toast = useToast();
+  const copyToClipboard = async (text, key) => {
+    if (!text) return;
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      toast('Could not copy — your browser blocked clipboard access. Select the text and copy it manually.', 'error');
+    }
   };
 
   const words = numberToIndianWords(amount);
+  const amountError = String(amount).trim() !== '' && !words
+    ? 'Enter a positive amount up to ₹9,99,99,99,99,999.99.'
+    : '';
   const wordsSplit = splitChequeWords(words, 48);
 
   // Cash Tally calculations
-  const totalCashNotes = Object.entries(denominations).reduce((acc, [note, count]) => {
+  const totalCashNotes = Object.entries(denominations).reduce((acc, [, count]) => {
     return acc + (Number(count) || 0);
   }, 0);
 
@@ -67,17 +78,22 @@ export default function WordsConverterTool() {
             </h3>
 
             <div className="form-group" style={{ marginBottom: '16px' }}>
-              <label className="form-label">Enter Numeric Amount (₹)</label>
+              <label className="form-label" htmlFor="words-amount">Enter Numeric Amount (₹)</label>
               <div className="input-with-icon">
                 <span className="input-icon">₹</span>
                 <input
+                  id="words-amount"
                   type="number"
+                  min="0"
+                  step="0.01"
+                  aria-invalid={!!amountError}
                   className="form-input"
                   style={{ fontSize: '20px', fontWeight: '800', paddingLeft: '32px' }}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
               </div>
+              {amountError && <p className="field-error" role="alert">{amountError}</p>}
             </div>
 
             <div style={{ background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '8px', padding: '16px', marginBottom: '16px' }}>
@@ -140,6 +156,7 @@ export default function WordsConverterTool() {
                     type="number"
                     min="0"
                     placeholder="Count"
+                    aria-label={`Number of ₹${denom} notes/coins`}
                     className="form-input"
                     style={{ padding: '4px 8px', fontSize: '13px', textAlign: 'center' }}
                     value={count || ''}

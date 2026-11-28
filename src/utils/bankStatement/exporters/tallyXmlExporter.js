@@ -14,6 +14,7 @@
  */
 
 export function escapeXml(value) {
+  /* eslint-disable no-control-regex -- stripping/encoding control characters is the point */
   return String(value ?? '')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .replace(/&/g, '&amp;')
@@ -22,6 +23,7 @@ export function escapeXml(value) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
     .replace(/[^\x09\x0A\x0D\x20-\x7E]/gu, (ch) => `&#x${ch.codePointAt(0).toString(16).toUpperCase()};`);
+  /* eslint-enable no-control-regex */
 }
 
 const tallyDate = (iso) => iso.replace(/-/g, ''); // YYYYMMDD

@@ -1,3 +1,5 @@
+import { loadJSON, saveJSON } from './safeStorage.js';
+
 /**
  * Comprehensive Indian Bank CTS-2010 Presets and Exact Physical Measurements (in mm)
  * Verified against RBI & NPCI CTS-2010 Guidelines and Physical Bank Cheques
@@ -682,35 +684,42 @@ export const DEFAULT_BANKS = {
 
 const STORAGE_KEY = 'shakti_tools_bank_presets';
 
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+/** A preset is usable only if it has a name and every coordinate block the canvas reads. */
+function isUsablePreset(b) {
+  const c = b?.coordinates;
+  return !!(b && typeof b === 'object' && b.name && c && typeof c === 'object' &&
+    ['date', 'payee', 'wordsLine1', 'wordsLine2', 'amountNum', 'crossing', 'bearerStrike', 'signatory']
+      .every((k) => c[k] && Number.isFinite(c[k].x) && Number.isFinite(c[k].y)));
+}
+
 export function getSavedPresets() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved) return JSON.parse(JSON.stringify(DEFAULT_BANKS));
-  try {
-    const parsed = JSON.parse(saved);
+  const parsed = loadJSON(STORAGE_KEY, {});
+  const out = clone(DEFAULT_BANKS);
+  for (const [id, b] of Object.entries(parsed && typeof parsed === 'object' ? parsed : {})) {
+    // Damaged saved presets are ignored (the default for that bank is used instead).
+    if (!isUsablePreset(b)) continue;
     // Sanitize any accidentally inflated yearGap (e.g. from previous 6.5mm)
-    Object.values(parsed).forEach(b => {
-      if (b?.coordinates?.date && (b.coordinates.date.yearGap > 4.5 || b.coordinates.date.yearGap === undefined)) {
-        b.coordinates.date.yearGap = 3.0;
-      }
-    });
-    return { ...DEFAULT_BANKS, ...parsed };
-  } catch (e) {
-    console.error('Error parsing stored presets', e);
-    return JSON.parse(JSON.stringify(DEFAULT_BANKS));
+    if (b.coordinates.date.yearGap > 4.5 || b.coordinates.date.yearGap === undefined) {
+      b.coordinates.date.yearGap = 3.0;
+    }
+    out[id] = b;
   }
+  return out;
 }
 
 export function savePreset(bankId, presetData) {
   const all = getSavedPresets();
   all[bankId] = presetData;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  return saveJSON(STORAGE_KEY, all);
 }
 
 export function resetPresetToDefault(bankId) {
   if (DEFAULT_BANKS[bankId]) {
     const all = getSavedPresets();
-    all[bankId] = JSON.parse(JSON.stringify(DEFAULT_BANKS[bankId]));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    all[bankId] = clone(DEFAULT_BANKS[bankId]);
+    saveJSON(STORAGE_KEY, all);
     return all[bankId];
   }
   return null;
