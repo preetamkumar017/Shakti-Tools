@@ -7,6 +7,8 @@
 - [ ] Dependabot or security alerts in GitHub (Security tab): triage anything new.
 
 ## Monthly (30–60 min)
+- [ ] Google Search Console: Pages (indexing errors), Core Web Vitals, and which queries bring visitors. Improve the
+      title/description/FAQ in `src/seo/pages.js` for pages that get impressions but few clicks.
 - [ ] `npm audit` and `npm outdated`. Apply patch/minor updates on a branch, then run
       `npm ci && npm run lint && npm test && npm run build && npm run test:e2e` before merging.
 - [ ] Check the **SheetJS** CDN (`cdn.sheetjs.com`) for a new `xlsx` release. `npm audit` does **not** cover it.
@@ -44,4 +46,7 @@ Check the error log after a deploy if a page returns 500 (usually an `.htaccess`
 - [ ] Remaining a11y: 8 lint warnings on the cheque canvas drag handles (keyboard alternative: Coordinate Inspector),
       3 low-contrast brand-colour badges on the dashboard, heading order on 2 screens.
 - [ ] Optional "Export/Import all data (JSON)" (BACKUP.md).
-- [ ] Optional: `apple-touch-icon.png` (180×180) and `sitemap.xml` once the domain is final.
+- [x] apple-touch-icon, sitemap.xml, share images, manifest — done (2026-11-29).
+- [ ] Optional: privacy-friendly visitor analytics (Cloudflare Web Analytics / Plausible / Umami). Needs a CSP
+      `connect-src`/`script-src` entry and a Privacy page update.
+- [ ] Optional: Hindi versions of the tool pages (`/hi/invoice` …) with `hreflang` tags.

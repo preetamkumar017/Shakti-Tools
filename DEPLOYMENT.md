@@ -49,6 +49,17 @@ curl -so /dev/null -w '%{http_code}\n' $D/.htaccess           # 403
 curl -sI -H 'Accept-Encoding: br, gzip' $D/assets/$(curl -s $D/ | grep -o 'index-[^"]*\.js' | head -1) | grep -iE 'content-encoding|cache-control'
 ```
 
+Pages, SEO and offline:
+```bash
+for p in / /invoice /bank-statement /about; do curl -so /dev/null -w "$p %{http_code}\n" $D$p; done   # 200
+curl -so /dev/null -w '%{http_code} %{redirect_url}\n' $D/invoice.html    # 301 → /invoice
+curl -so /dev/null -w '%{http_code}\n' $D/no-such-page                     # 404 (not 200)
+curl -s $D/invoice | grep -E '<title>|rel="canonical"|og:image"'          # per-page tags
+curl -s $D/sitemap.xml | grep -c '<loc>'                                  # 13
+curl -sI $D/sw.js | grep -i cache-control                                 # no-cache
+BASE_URL=$D npm run test:e2e                                              # full suite against live
+```
+
 Expected: every security header is present, the HTTP request redirects, the three blocked paths return 403/404,
 JS is compressed (`br` or `gzip`), and assets have `max-age=31536000, immutable`.
 Then open the site, load **Bank Statement Converter**, process a PDF, and check that the browser console shows
@@ -57,7 +68,20 @@ no `Content-Security-Policy` errors. Grade the headers at https://securityheader
 If the hosting ignores a header or the `.htaccess` fails (HTTP 500), check `mod_headers`, `mod_rewrite`
 and `mod_alias`. LiteSpeed on Hostinger supports all three.
 
-## 4. Rollback
+## 4. Search engines and link previews (one-time, your accounts)
+
+1. **Google Search Console** (search.google.com/search-console) → Add property → *Domain* `shakticodelabs.com`
+   (verifies every subdomain) → add the TXT record it shows in Hostinger DNS → Verify.
+   Then add the URL-prefix property `https://dealyusetool.shakticodelabs.com/`, open **Sitemaps** and submit `sitemap.xml`.
+   Use **URL Inspection → Request indexing** for `/`, `/invoice`, `/cheque` and `/bank-statement`.
+2. **Bing Webmaster Tools** (bing.com/webmasters) → *Import from Google Search Console* (one click). This also covers DuckDuckGo and Yahoo.
+3. **Check the share previews**: Facebook Sharing Debugger (developers.facebook.com/tools/debug) and LinkedIn Post
+   Inspector (linkedin.com/post-inspector) → paste a page URL → "Scrape again". WhatsApp caches previews per link,
+   so test with a link you haven't sent before (e.g. add `?v=2`).
+4. **Rich results**: search.google.com/test/rich-results on `/invoice` should show *Software App* and *FAQ*
+   (Google shows FAQ snippets only for some sites, but the markup is still valid).
+
+## 5. Rollback
 
 The deploy branch is append-only (no force pushes), so every previous release is one commit back.
 
@@ -70,8 +94,11 @@ The deploy branch is append-only (no force pushes), so every previous release is
   Then **turn off auto-deploy** until main is fixed, or the next pull undoes the rollback.
 - **Proper fix:** `git revert <bad-commit>` on `main` and push. CI rebuilds and redeploys.
 - **Emergency:** hPanel → Git → redeploy, or re-run the GitHub workflow (`workflow_dispatch`) on a good commit.
+- **Service worker problem** (users stuck on an old or broken version): replace `public/sw.js` with
+  `self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', () => self.registration.unregister());`
+  and deploy. Every browser removes the worker on its next visit. Pages are fetched network-first, so this is rarely needed.
 
-## 5. Optional: moving to a VPS (Nginx)
+## 6. Optional: moving to a VPS (Nginx)
 
 ```nginx
 server {
@@ -86,7 +113,8 @@ server {
   location ~ /\.(?!well-known/) { return 404; }
   location = /deploy-version.txt { return 404; }
   location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable" always; try_files $uri =404; }
-  location / { add_header Cache-Control "no-cache" always; try_files $uri /index.html; }
+  location / { add_header Cache-Control "no-cache" always; try_files $uri $uri.html =404; }
+  error_page 404 /404.html;
 
   gzip on; gzip_types text/css application/javascript application/json image/svg+xml;
   types { application/javascript mjs; }
@@ -96,7 +124,7 @@ server {
   add_header X-Frame-Options "DENY" always;
   add_header X-Content-Type-Options "nosniff" always;
   add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
   add_header Cross-Origin-Opener-Policy "same-origin" always;
   add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
 }
@@ -105,7 +133,7 @@ server { listen 80; server_name YOUR-DOMAIN www.YOUR-DOMAIN; return 301 https://
 Nginx `add_header` inside a `location` replaces the server-level headers. If you add more locations,
 repeat the security headers there (or use an `include` snippet).
 
-## 6. Domain and email (DNS, your action)
+## 7. Domain and email (DNS, your action)
 
 The site sends no email, but anyone can still spoof mail from your domain. If the domain **doesn't send mail**, add:
 ```
@@ -115,7 +143,7 @@ TXT  _dmarc   v=DMARC1; p=reject; adkim=s; aspf=s
 If you use Hostinger email or Google Workspace, use their SPF include, publish the DKIM key they give you,
 and start DMARC at `p=quarantine` before moving to `p=reject`.
 
-## 7. Monitoring
+## 8. Monitoring
 
 There's no backend, so there's no `/health` endpoint. Use an external uptime monitor (UptimeRobot, Better Stack, free tier):
 HTTPS keyword check on `https://YOUR-DOMAIN/` for the text `id="root"`, every 5 minutes, plus SSL-expiry alerts.

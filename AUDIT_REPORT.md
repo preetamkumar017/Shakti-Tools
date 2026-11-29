@@ -191,3 +191,23 @@ Approved with "fix all". Defaults used for the open questions in §6: **GST slab
 - The quotation sample data included a real person's name as contact person. Replaced with "Sales Desk (Director)".
 
 **Final verification:** `npm run lint` 0 errors · `npm test` 97/97 · `npm run build` OK · `npm run test:e2e` 20/20 · `npm audit` 0 vulnerabilities.
+
+---
+
+# Phase 3 — Launch readiness: SEO, sharing, PWA, mobile (2026-11-29)
+
+| Area | Done |
+|---|---|
+| Brand | Company logo (Shakti Code Labs mark) in the sidebar, favicon.ico, app icons (192/512/maskable), apple-touch-icon. Generated from `brand/logo-mark-512.png` by `npm run brand` (the logo's black background is keyed out automatically). |
+| Link previews | 1200×630 share image for every page (`public/og/*.jpg`), plus Open Graph and Twitter `summary_large_image` tags. The pre-rendered HTML means WhatsApp, Facebook and LinkedIn see per-page previews without JavaScript. |
+| SEO | Real URLs per tool (`/invoice` …; old `#/` links redirect). Pre-rendered HTML per page (title, description, canonical, h1, intro, how-to, FAQ, links). JSON-LD (Organization, WebSite, WebApplication, FAQPage, BreadcrumbList). `sitemap.xml`, robots `Sitemap:` line, real 404 (noindex), `.html`/trailing-slash/`index.html` → 301 to the canonical URL. In-app navigation updates the title, description and canonical. All texts in `src/seo/pages.js`. |
+| Content | "About this tool / How to use / FAQ" section under every tool (same text as the pre-rendered page). About page with feedback email and company link. |
+| PWA / offline | `manifest.webmanifest` (installable, shortcuts) and a service worker (network-first pages, cache-first hashed assets, works offline after the first visit). E2E-tested offline. Kill-switch documented in DEPLOYMENT.md. |
+| Mobile | The sidebar was hidden on phones with no way to navigate. Added a menu button and drawer. Fixed header, toolbar, grid and button overflow. A4 previews and the cheque canvas scroll inside their panel. E2E: no sideways page scroll at 390 px. |
+| Sharing | Share button: native share sheet on phones, otherwise WhatsApp / LinkedIn / copy link. |
+| Accessibility | Link and label contrast fixes (both themes). Single h1 per page. |
+| Robustness | Auto-reload once when a tool's code file fails to load (new deploy while a tab was open). Removed the obsolete `interest-cohort` Permissions-Policy entry. |
+| Verified | `.htaccess` rules tested on a real Apache 2.4 (clean URLs, 301s, 404, blocked dotfiles, cache headers). Unit 101/101, E2E 26/26, lint 0 errors. |
+
+**Decided:** no visitor analytics for now (keeps the "nothing leaves your device" promise). Cookie-free options are listed in MAINTENANCE.md.
+**Your action:** Google Search Console + Bing verification and sitemap submission, and a share-preview check (DEPLOYMENT.md §4).

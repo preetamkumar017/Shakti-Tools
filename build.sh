@@ -32,6 +32,11 @@ test -f dist/index.html
 test -f dist/.htaccess
 
 test -f dist/robots.txt
-test -f dist/favicon.svg
+test -f dist/favicon.ico
+test -f dist/sitemap.xml
+test -f dist/404.html
+test -f dist/invoice.html
+test -f dist/sw.js
+! grep -q '__PRECACHE__' dist/sw.js
 
 echo "Build complete: dist/ (preview with: npm run preview; end-to-end: npm run test:e2e)"

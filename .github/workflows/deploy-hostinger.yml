@@ -15,6 +15,7 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'scripts/**'
       - 'public/**'
       - 'index.html'
       - 'package.json'
