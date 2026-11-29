@@ -5,6 +5,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default [
+  {
+    // Service worker: runs in the SW global scope; __PRECACHE__ is stamped in at build time
+    files: ['public/sw.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.serviceworker, __PRECACHE__: 'readonly' } }
+  },
   { ignores: ['dist/**', 'node_modules/**', 'graphify-out/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   {
@@ -41,8 +46,8 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node } }
   },
   {
-    // Playwright specs: node side + callbacks evaluated in the browser
-    files: ['e2e/**/*.js'],
+    // Playwright specs and build scripts: node side + callbacks evaluated in the browser
+    files: ['e2e/**/*.js', 'scripts/**/*.mjs'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node, ...globals.browser } }
   }
 ];

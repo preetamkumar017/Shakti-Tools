@@ -200,7 +200,7 @@ export default function DashboardView({
 
       {/* Filter and Search Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="dashboard-filter-tabs" style={{ display: 'flex', gap: '8px' }}>
           <button
             className={`btn ${filterCategory === 'all' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setFilterCategory('all')}

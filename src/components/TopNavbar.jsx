@@ -2,6 +2,7 @@ import React from 'react';
 import { BANK_CATEGORIES } from '../utils/presets';
 import { TOOLS_CONFIG } from './Sidebar';
 import { printA4 } from '../utils/print';
+import ShareMenu from './ui/ShareMenu';
 
 export default function TopNavbar({
   activeTool = 'cheque',
@@ -12,7 +13,8 @@ export default function TopNavbar({
   onResetCoords,
   onPrintCheque,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  onOpenMenu
 }) {
   const activeBank = banks?.[activeBankId] || banks?.['sbi'] || {};
   const currentTool = TOOLS_CONFIG.find(t => t.id === activeTool) || TOOLS_CONFIG[0];
@@ -30,11 +32,14 @@ export default function TopNavbar({
   return (
     <header className="top-navbar print-hide">
       <div className="top-nav-left">
+        <button type="button" className="btn-icon menu-button" onClick={onOpenMenu} aria-label="Open menu" aria-controls="sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
         <div className="tool-indicator">
           <div className="tool-icon-pill" aria-hidden="true">{currentTool.icon}</div>
           <div className="tool-title-group">
-            <h2>{currentTool.name}</h2>
-            <p>
+            <h1>{currentTool.name}</h1>
+            <p className="tool-subtitle">
               {isCheque
                 ? `Indian CTS-2010 Precision Layouts (${Object.keys(banks || {}).length} Banks Supported)`
                 : `Shakti Tools Enterprise Suite — Pro Business Utility`}
@@ -123,6 +128,8 @@ export default function TopNavbar({
             Print / Save PDF
           </button>
         ) : null}
+
+        <ShareMenu pageId={activeTool} />
 
         <button
           className="btn-icon"

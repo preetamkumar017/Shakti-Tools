@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { pathFor } from '../seo/pages';
+import logoMark from '../assets/brand/logo-mark-96.png';
 
 export const TOOLS_CONFIG = [
   { id: 'dashboard', name: 'Dashboard Overview', icon: '🏠', section: 'main', badge: 'Hub' },
@@ -14,12 +16,14 @@ export const TOOLS_CONFIG = [
   { id: 'salary', name: 'Salary Slip Maker', icon: '📑', section: 'commercial', badge: 'Ready' },
 
   { id: 'privacy', name: 'Privacy & Your Data', icon: '🔒', section: 'legal' },
-  { id: 'terms', name: 'Terms of Use', icon: '📄', section: 'legal' }
+  { id: 'terms', name: 'Terms of Use', icon: '📄', section: 'legal' },
+  { id: 'about', name: 'About Shakti Tools', icon: 'ℹ️', section: 'legal' },
+  { id: 'not-found', name: 'Page not found', icon: '🔎', section: 'hidden' }
 ];
 
 export const TOOL_COUNT = TOOLS_CONFIG.filter((t) => t.section === 'banking' || t.section === 'commercial').length;
 
-const hrefFor = (id) => (id === 'dashboard' ? '#/' : `#/${id}`);
+const hrefFor = pathFor;
 
 /** Plain links (keyboard + middle-click work); a normal click is routed in-app. */
 function NavLink({ id, active, onSelect, children, ...rest }) {
@@ -41,6 +45,8 @@ function NavLink({ id, active, onSelect, children, ...rest }) {
 }
 
 export default function Sidebar({
+  open = false,
+  onClose,
   activeTool,
   onSelectTool,
   onScrollToHistory,
@@ -49,17 +55,20 @@ export default function Sidebar({
   const bankingTools = TOOLS_CONFIG.filter(t => t.section === 'banking');
   const commercialTools = TOOLS_CONFIG.filter(t => t.section === 'commercial');
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   return (
-    <aside className="sidebar print-hide" id="sidebar" aria-label="Tools">
-      <a href="#/" className="sidebar-header" style={{ cursor: 'pointer', textDecoration: 'none', color: 'inherit' }} onClick={(e) => { e.preventDefault(); onSelectTool('dashboard'); }}>
-        <div className="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="2"/>
-            <path d="M7 15h0M2 9.5h20M7 9.5v5.5"/>
-          </svg>
-        </div>
+    <aside className={`sidebar print-hide ${open ? 'open' : ''}`} id="sidebar" aria-label="Tools">
+      <button type="button" className="sidebar-close btn-icon" onClick={onClose} aria-label="Close menu">✕</button>
+      <a href="/" className="sidebar-header" style={{ cursor: 'pointer', textDecoration: 'none', color: 'inherit' }} onClick={(e) => { e.preventDefault(); onSelectTool('dashboard'); }}>
+        <img className="brand-logo" src={logoMark} width="44" height="44" alt="" />
         <div className="brand-text">
-          <h1>Shakti Tools</h1>
+          <p className="brand-name">Shakti Tools</p>
           <span className="brand-tag">Business Suite</span>
         </div>
       </a>
@@ -139,18 +148,24 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-footer">
-        <nav className="sidebar-legal" aria-label="Legal">
-          <a href="#/privacy" onClick={(e) => { e.preventDefault(); onSelectTool('privacy'); }} aria-current={activeTool === 'privacy' ? 'page' : undefined}>Privacy &amp; your data</a>
-          <span aria-hidden="true">·</span>
-          <a href="#/terms" onClick={(e) => { e.preventDefault(); onSelectTool('terms'); }} aria-current={activeTool === 'terms' ? 'page' : undefined}>Terms</a>
+        <nav className="sidebar-legal" aria-label="About and legal">
+          {[['about', 'About'], ['privacy', 'Privacy'], ['terms', 'Terms']].map(([id, label], i) => (
+            <React.Fragment key={id}>
+              {i > 0 && <span aria-hidden="true">·</span>}
+              <a
+                href={pathFor(id)}
+                onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onSelectTool(id); }}
+                aria-current={activeTool === id ? 'page' : undefined}
+              >
+                {label}
+              </a>
+            </React.Fragment>
+          ))}
         </nav>
-        <div className="user-mini">
-          <div className="user-avatar" aria-hidden="true">ST</div>
-          <div className="user-info">
-            <p>Admin Workspace</p>
-            <span>Shakti Tools Suite</span>
-          </div>
-        </div>
+        <p className="sidebar-copyright">
+          © {new Date().getFullYear()}{' '}
+          <a href="https://shakticodelabs.com" target="_blank" rel="noopener noreferrer">Shakti Code Labs</a>
+        </p>
       </div>
     </aside>
   );

@@ -70,7 +70,7 @@ export default function GstCalculatorTool() {
       </div>
 
       {/* Mode Switch Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '24px' }}>
         <button
           className={`btn ${calcType === 'add' ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() => setCalcType('add')}

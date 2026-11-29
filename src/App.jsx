@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
-import Sidebar, { TOOLS_CONFIG } from './components/Sidebar';
+import Sidebar from './components/Sidebar';
 import TopNavbar from './components/TopNavbar';
 import ChequeForm from './components/ChequeForm';
 import ChequeCanvas from './components/ChequeCanvas';
@@ -20,6 +20,9 @@ const WordsConverterTool = lazy(() => import('./components/WordsConverterTool'))
 const BankStatementTool = lazy(() => import('./components/BankStatementTool'));
 const PrivacyPage = lazy(() => import('./components/LegalPages').then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('./components/LegalPages').then((m) => ({ default: m.TermsPage })));
+const AboutPage = lazy(() => import('./components/LegalPages').then((m) => ({ default: m.AboutPage })));
+const NotFoundPage = lazy(() => import('./components/LegalPages').then((m) => ({ default: m.NotFoundPage })));
+import ToolInfo from './components/ToolInfo';
 
 import { numberToIndianWords, splitChequeWords, formatIndianCurrency } from './utils/wordsConverter';
 import { getSavedPresets, savePreset, resetPresetToDefault } from './utils/presets';
@@ -28,15 +31,8 @@ import { getString, setString } from './utils/safeStorage';
 import { todayLocalISO } from './utils/dates';
 import { validateCheque } from './utils/chequeValidation';
 import { printWithPageStyle } from './utils/print';
-
-const ROUTES = new Set(TOOLS_CONFIG.map((t) => t.id));
-
-/** '#/invoice' → 'invoice'; '' → 'dashboard'; unknown → null */
-function toolFromHash() {
-  const id = window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
-  if (!id) return 'dashboard';
-  return ROUTES.has(id) ? id : null;
-}
+import { currentRoute, idFromPath, navigate } from './utils/router';
+import { applyPageMeta } from './seo/applyPageMeta';
 
 function cloneCoords(bank) {
   const c = JSON.parse(JSON.stringify(bank.coordinates));
@@ -85,7 +81,7 @@ export default function App() {
   const showToast = useToast();
   const askConfirm = useConfirm();
 
-  const [activeTool, setActiveTool] = useState(() => toolFromHash() || 'dashboard');
+  const [activeTool, setActiveTool] = useState(() => currentRoute());
   const [banks, setBanks] = useState(() => getSavedPresets());
   const [activeBankId, setActiveBankId] = useState('sbi');
   const [coordinates, setCoordinates] = useState(() => cloneCoords(getSavedPresets().sbi));
@@ -111,6 +107,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => (getString('shakti_tools_theme', 'dark') === 'light' ? 'light' : 'dark'));
   const [historyRecords, setHistoryRecords] = useState(() => getChequeHistory());
   const printingRef = useRef(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Sync theme to root html element
   useEffect(() => {
@@ -118,33 +115,22 @@ export default function App() {
     setString('shakti_tools_theme', theme);
   }, [theme]);
 
-  // ---------- routing (#/tool-id) ----------
+  // ---------- routing (/tool-id) ----------
   useEffect(() => {
-    const onHash = () => {
-      const t = toolFromHash();
-      if (t) {
-        setActiveTool(t);
-      } else {
-        showToast('That page does not exist — showing the dashboard.', 'info');
-        window.history.replaceState(null, '', '#/');
-        setActiveTool('dashboard');
-      }
-    };
-    if (toolFromHash() === null) onHash();
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, [showToast]);
+    const onPop = () => setActiveTool(idFromPath(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const selectTool = useCallback((toolId) => {
-    const hash = toolId === 'dashboard' ? '#/' : `#/${toolId}`;
-    if (window.location.hash !== hash) window.location.hash = hash;
+    navigate(toolId);
     setActiveTool(toolId);
+    setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
-    const tool = TOOLS_CONFIG.find((t) => t.id === activeTool);
-    document.title = tool && tool.id !== 'dashboard' ? `${tool.name} | Shakti Tools` : 'Shakti Tools | Daily Business & Banking Tools';
+    applyPageMeta(activeTool);
   }, [activeTool]);
 
   // Switch Bank Preset
@@ -352,7 +338,10 @@ export default function App() {
 
       <div className="app-container">
         {/* Sidebar */}
+        {menuOpen && <div className="sidebar-backdrop print-hide" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
         <Sidebar
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
           activeTool={activeTool}
           onSelectTool={selectTool}
           onScrollToHistory={() => {
@@ -373,6 +362,7 @@ export default function App() {
             onPrintCheque={handlePrintCheque}
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            onOpenMenu={() => setMenuOpen(true)}
           />
 
           {/* Conditional Tool Views */}
@@ -446,7 +436,11 @@ export default function App() {
             {activeTool === 'bank-statement' && <BankStatementTool />}
             {activeTool === 'privacy' && <PrivacyPage onDataCleared={() => { setHistoryRecords([]); setBanks(getSavedPresets()); }} />}
             {activeTool === 'terms' && <TermsPage />}
+            {activeTool === 'about' && <AboutPage />}
+            {activeTool === 'not-found' && <NotFoundPage onHome={() => selectTool('dashboard')} />}
           </Suspense>
+
+          <ToolInfo pageId={activeTool} />
         </main>
       </div>
 

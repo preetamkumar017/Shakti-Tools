@@ -287,7 +287,7 @@ export default function InvoiceTool() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="invoicetoo-f13">Supply Type Detected</label>
-              <div style={{ padding: '8px 12px', background: isInterState ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)', borderRadius: '6px', color: isInterState ? '#fbbf24' : '#34d399', fontWeight: '700', fontSize: '13px' }}>
+              <div className={`supply-badge ${isInterState ? 'inter' : 'intra'}`} style={{ padding: '8px 12px', background: isInterState ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)', borderRadius: '6px', color: isInterState ? '#fbbf24' : '#34d399', fontWeight: '700', fontSize: '13px' }}>
                 {isInterState ? '⚡ Inter-State (IGST Applied)' : `🔹 Intra-State (CGST + ${sgstLabel} Split)`}
               </div>
             </div>

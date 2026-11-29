@@ -18,6 +18,26 @@ export class ErrorBoundary extends React.Component {
   componentDidCatch(error, errorInfo) {
     // Local only: nothing is sent anywhere (see Privacy page).
     console.error('Shakti Tools Error Boundary caught:', error, errorInfo);
+    // A tool's code file could not be loaded — usually a new version was deployed while this
+    // tab was open, or the network dropped. Reload once to get the current files.
+    const msg = String(error?.message || '');
+    if (/dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(msg)) {
+      let reloaded = false;
+      try {
+        reloaded = sessionStorage.getItem('shakti_chunk_reload') === '1';
+        sessionStorage.setItem('shakti_chunk_reload', '1');
+      } catch {
+        /* storage blocked: still try once */
+      }
+      if (!reloaded) window.location.reload();
+    }
+  }
+
+  componentDidMount() {
+    // The app started fine, so a future chunk error may reload again.
+    window.setTimeout(() => {
+      try { sessionStorage.removeItem('shakti_chunk_reload'); } catch { /* ignore */ }
+    }, 10000);
   }
 
   render() {

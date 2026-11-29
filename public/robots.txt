@@ -2,5 +2,4 @@
 User-agent: *
 Allow: /
 
-# Add once the production domain is final:
-# Sitemap: https://YOUR-DOMAIN/sitemap.xml
+Sitemap: https://dealyusetool.shakticodelabs.com/sitemap.xml
