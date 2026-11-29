@@ -1,0 +1,25 @@
+{
+  "name": "Shakti Tools — Business & Banking Tools",
+  "short_name": "Shakti Tools",
+  "description": "Free Indian business tools: cheque printing, GST invoice, quotation, challan, receipt, salary slip, GST calculator and bank statement to Excel. Runs in your browser; nothing is uploaded.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "GST Invoice", "url": "/invoice", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Cheque Printer", "url": "/cheque", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bank Statement Converter", "url": "/bank-statement", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Salary Slip", "url": "/salary", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
