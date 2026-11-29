@@ -5,7 +5,12 @@ import { defineConfig, devices } from '@playwright/test';
  * the same security headers (incl. Content-Security-Policy) as public/.htaccess.
  *
  *   npm run build && npm run test:e2e
+ *
+ * Smoke-test a deployed site instead (no local server is started):
+ *   BASE_URL=https://dealyusetool.shakticodelabs.com npm run test:e2e
  */
+const BASE_URL = process.env.BASE_URL;
+
 export default defineConfig({
   testDir: 'e2e',
   timeout: 30_000,
@@ -14,16 +19,18 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: BASE_URL || 'http://localhost:4173',
     timezoneId: 'Asia/Kolkata',
     locale: 'en-IN',
     trace: 'retain-on-failure'
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000
-  }
+  webServer: BASE_URL
+    ? undefined
+    : {
+        command: 'npx vite preview --port 4173 --strictPort',
+        url: 'http://localhost:4173',
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000
+      }
 });
