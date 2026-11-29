@@ -4,7 +4,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { todayLocalISO, formatDateIN } from '../utils/dates';
 import { computeGstDocument, formatPaise, formatRupees, parseAmount } from '../utils/gstMath';
 import { validateGstin } from '../utils/gstStates';
-import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstRateSelect, GstinHint } from './ui/DocParts';
+import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstinHint, ItemRow } from './ui/DocParts';
 
 const SAMPLE_VENDOR_GSTIN = '07AAAAA0000A1Z5';
 
@@ -200,15 +200,21 @@ export default function QuotationTool() {
             <button className="btn btn-secondary btn-sm" onClick={addItem}>➕ Add Item</button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {data.items.map((it) => (
-              <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1.2fr 1fr auto', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '6px' }}>
-                <input type="text" placeholder="Description" className="form-input" value={it.desc} onChange={(e) => updateItem(it.id, 'desc', e.target.value)} />
-                <input type="number" placeholder="Qty" aria-label="Quantity" min="0" step="any" className="form-input" value={it.qty} onChange={(e) => updateItem(it.id, 'qty', e.target.value)} />
-                <input type="text" placeholder="Unit" className="form-input" value={it.unit} onChange={(e) => updateItem(it.id, 'unit', e.target.value)} />
-                <input type="number" placeholder="Rate (₹)" aria-label="Rate in rupees" min="0" step="0.01" className="form-input" value={it.rate} onChange={(e) => updateItem(it.id, 'rate', e.target.value)} />
-                <GstRateSelect aria-label="GST rate" value={it.gst} onChange={(v) => updateItem(it.id, 'gst', v)} />
-                <button type="button" onClick={() => removeItem(it.id)} aria-label="Remove item" title="Remove item" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>🗑️</button>
-              </div>
+            {data.items.map((it, idx) => (
+              <ItemRow
+                key={it.id}
+                index={idx}
+                item={it}
+                canRemove={data.items.length > 1}
+                onChange={(field, val) => updateItem(it.id, field, val)}
+                onRemove={() => removeItem(it.id)}
+                fields={[
+                  { key: 'qty', label: 'Qty', type: 'number', min: '0', step: 'any' },
+                  { key: 'unit', label: 'Unit', type: 'text' },
+                  { key: 'rate', label: 'Rate ₹', type: 'number', min: '0', step: '0.01' },
+                  { key: 'gst', label: 'GST', type: 'gst' }
+                ]}
+              />
             ))}
           </div>
         </div>

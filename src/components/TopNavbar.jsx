@@ -1,7 +1,8 @@
 import React from 'react';
 import { BANK_CATEGORIES } from '../utils/presets';
 import { TOOLS_CONFIG } from './Sidebar';
-import { printA4 } from '../utils/print';
+import { PRINT_DOC_EVENT } from '../utils/print';
+import { findPage } from '../seo/pages';
 import ShareMenu from './ui/ShareMenu';
 
 export default function TopNavbar({
@@ -42,7 +43,7 @@ export default function TopNavbar({
             <p className="tool-subtitle">
               {isCheque
                 ? `Indian CTS-2010 Precision Layouts (${Object.keys(banks || {}).length} Banks Supported)`
-                : `Shakti Tools Enterprise Suite — Pro Business Utility`}
+                : findPage(activeTool)?.ogSubtitle || 'Free business & banking tools'}
             </p>
           </div>
         </div>
@@ -118,7 +119,7 @@ export default function TopNavbar({
         ) : isPrintableDoc ? (
           <button
             className="btn btn-primary"
-            onClick={printA4}
+            onClick={() => window.dispatchEvent(new Event(PRINT_DOC_EVENT))}
             title="Print or Save PDF"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

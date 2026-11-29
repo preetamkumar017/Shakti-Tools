@@ -97,7 +97,7 @@ export default function CoordinateInspector({
             color: 'var(--text-muted)'
           }}
         >
-          <span style={{ fontWeight: '700', color: '#60a5fa' }}>📅 Date Box Settings:</span>
+          <span style={{ fontWeight: '700', color: 'var(--c-info)' }}>📅 Date Box Settings:</span>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Box Width:</span>
@@ -108,7 +108,7 @@ export default function CoordinateInspector({
               onChange={(e) => onUpdateCoordField('date', 'boxWidth', parseFloat(e.target.value) || 4.5)}
               style={{
                 width: '56px',
-                background: 'rgba(0,0,0,0.3)',
+                background: 'var(--bg-inset)',
                 border: '1px solid var(--border-glass)',
                 color: 'var(--text-main)',
                 padding: '3px 6px',
@@ -127,7 +127,7 @@ export default function CoordinateInspector({
               onChange={(e) => onUpdateCoordField('date', 'boxGap', parseFloat(e.target.value) || 0.8)}
               style={{
                 width: '56px',
-                background: 'rgba(0,0,0,0.3)',
+                background: 'var(--bg-inset)',
                 border: '1px solid var(--border-glass)',
                 color: 'var(--text-main)',
                 padding: '3px 6px',
@@ -146,7 +146,7 @@ export default function CoordinateInspector({
               onChange={(e) => onUpdateCoordField('date', 'groupGap', parseFloat(e.target.value) || 2.5)}
               style={{
                 width: '52px',
-                background: 'rgba(0,0,0,0.3)',
+                background: 'var(--bg-inset)',
                 border: '1px solid var(--border-glass)',
                 color: 'var(--text-main)',
                 padding: '3px 6px',
@@ -157,7 +157,7 @@ export default function CoordinateInspector({
           </label>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(59, 130, 246, 0.12)', padding: '3px 10px', borderRadius: '6px', border: '1px solid rgba(59, 130, 246, 0.35)', flexWrap: 'wrap' }}>
-            <span style={{ color: '#60a5fa', fontWeight: '700' }}>Only Year Text Shift:</span>
+            <span style={{ color: 'var(--c-info)', fontWeight: '700' }}>Only Year Text Shift:</span>
             <input
               type="number"
               step="0.1"
@@ -165,7 +165,7 @@ export default function CoordinateInspector({
               onChange={(e) => onUpdateCoordField('date', 'yearGap', parseFloat(e.target.value) || 3.0)}
               style={{
                 width: '54px',
-                background: 'rgba(0,0,0,0.3)',
+                background: 'var(--bg-inset)',
                 border: '1px solid rgba(59, 130, 246, 0.5)',
                 color: '#ffffff',
                 fontWeight: '700',
@@ -209,7 +209,7 @@ export default function CoordinateInspector({
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                style={{ padding: '2px 6px', fontSize: '10px', borderColor: '#3b82f6', color: '#60a5fa' }}
+                style={{ padding: '2px 6px', fontSize: '10px', borderColor: '#3b82f6', color: 'var(--c-info)' }}
                 onClick={() => onUpdateCoordField('date', 'yearGap', 3.0)}
                 title="Subtle shift (3.0mm)"
               >

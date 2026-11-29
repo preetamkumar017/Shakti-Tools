@@ -4,7 +4,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { todayLocalISO, formatDateIN } from '../utils/dates';
 import { computeGstDocument, formatPaise, formatRupees, parseAmount } from '../utils/gstMath';
 import { GST_STATES, findGstState, stateTaxLabel, validateGstin } from '../utils/gstStates';
-import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstRateSelect, GstinHint } from './ui/DocParts';
+import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstinHint, ItemRow } from './ui/DocParts';
 
 const SAMPLE_SELLER_GSTIN = '07AAAAA0000A1Z5';
 const SAMPLE_ACCOUNT_NO = '30291827461';
@@ -303,69 +303,21 @@ export default function InvoiceTool() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {invoice.items.map((it, idx) => (
-              <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1.2fr 1fr auto', gap: '8px', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-glass)' }}>
-                <input id="invoicetoo-f13"
-                  type="text"
-                  placeholder="Item Description"
-                  className="form-input"
-                  style={{ fontSize: '12px' }}
-                  value={it.desc}
-                  onChange={(e) => updateItem(it.id, 'desc', e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="HSN/SAC"
-                  className="form-input"
-                  style={{ fontSize: '12px' }}
-                  value={it.hsn}
-                  onChange={(e) => updateItem(it.id, 'hsn', e.target.value)}
-                />
-                <input
-                  type="number"
-                  placeholder="Qty"
-                  aria-label="Quantity"
-                  min="0"
-                  step="any"
-                  className="form-input"
-                  style={{ fontSize: '12px' }}
-                  value={it.qty}
-                  onChange={(e) => updateItem(it.id, 'qty', e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="Unit"
-                  className="form-input"
-                  style={{ fontSize: '12px' }}
-                  value={it.unit}
-                  onChange={(e) => updateItem(it.id, 'unit', e.target.value)}
-                />
-                <input
-                  type="number"
-                  placeholder="Rate (₹)"
-                  aria-label="Rate in rupees"
-                  min="0"
-                  step="0.01"
-                  className="form-input"
-                  style={{ fontSize: '12px' }}
-                  value={it.rate}
-                  onChange={(e) => updateItem(it.id, 'rate', e.target.value)}
-                />
-                <GstRateSelect
-                  style={{ fontSize: '12px' }}
-                  aria-label="GST rate"
-                  value={it.gstRate}
-                  onChange={(v) => updateItem(it.id, 'gstRate', v)}
-                />
-                <button
-                  type="button"
-                  onClick={() => removeItem(it.id)}
-                  style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '16px' }}
-                  title="Remove item"
-                  aria-label={`Remove item ${idx + 1}`}
-                >
-                  🗑️
-                </button>
-              </div>
+              <ItemRow
+                key={it.id}
+                index={idx}
+                item={it}
+                canRemove={invoice.items.length > 1}
+                onChange={(field, val) => updateItem(it.id, field, val)}
+                onRemove={() => removeItem(it.id)}
+                fields={[
+                  { key: 'hsn', label: 'HSN/SAC', type: 'text' },
+                  { key: 'qty', label: 'Qty', type: 'number', min: '0', step: 'any' },
+                  { key: 'unit', label: 'Unit', type: 'text' },
+                  { key: 'rate', label: 'Rate ₹', type: 'number', min: '0', step: '0.01' },
+                  { key: 'gstRate', label: 'GST', type: 'gst' }
+                ]}
+              />
             ))}
           </div>
         </div>

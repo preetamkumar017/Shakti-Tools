@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import DynamicChequeBackground from './DynamicChequeBackground';
 
 const PX_PER_MM = 4; // 4px per millimeter
@@ -17,6 +17,11 @@ export default function ChequeCanvas({
   const [showBg, setShowBg] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
   const leafRef = useRef(null);
+  const containerRef = useRef(null);
+  // The leaf is drawn at 4 px/mm (≈812 px wide). On narrower panels it is scaled down to
+  // fit; drag deltas are divided by the same scale so positions stay exact in mm.
+  const [scale, setScale] = useState(1);
+  const scaleRef = useRef(1);
 
   // Dragging state
   const dragInfo = useRef({
@@ -30,6 +35,26 @@ export default function ChequeCanvas({
 
   const leafW = (activeBank?.chequeWidth || 203) * PX_PER_MM;
   const leafH = (activeBank?.chequeHeight || 89) * PX_PER_MM;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const update = () => {
+      const cs = getComputedStyle(el);
+      const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const next = Math.max(0.35, Math.min(1, avail / leafW));
+      scaleRef.current = next;
+      setScale(next);
+    };
+    update();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [leafW]);
 
   // Extract 8 digits for date [D, D, M, M, Y, Y, Y, Y]
   const getDateDigits = (dateStr) => {
@@ -86,8 +111,8 @@ export default function ChequeCanvas({
   const handleMouseMove = (e) => {
     if (!dragInfo.current.isDragging) return;
     const { elementKey, startX, startY, initialX, initialY } = dragInfo.current;
-    const deltaX = (e.clientX - startX) / PX_PER_MM;
-    const deltaY = (e.clientY - startY) / PX_PER_MM;
+    const deltaX = (e.clientX - startX) / (PX_PER_MM * scaleRef.current);
+    const deltaY = (e.clientY - startY) / (PX_PER_MM * scaleRef.current);
 
     const maxW = activeBank?.chequeWidth || 203;
     const maxH = activeBank?.chequeHeight || 89;
@@ -147,12 +172,13 @@ export default function ChequeCanvas({
       </div>
 
       {/* Cheque Canvas Area */}
-      <div className="canvas-container">
+      <div className="canvas-container" ref={containerRef}>
+        <div className="cheque-scale" style={{ width: `${leafW * scale}px`, height: `${leafH * scale}px` }}>
         <div
           className="cheque-leaf"
           id="cheque-leaf"
           ref={leafRef}
-          style={{ width: `${leafW}px`, height: `${leafH}px` }}
+          style={{ width: `${leafW}px`, height: `${leafH}px`, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: 'top left' }}
         >
           {/* Dynamic Cheque SVG Background (Bank-specific dimensions and lines) */}
           {showBg && (
@@ -295,6 +321,7 @@ export default function ChequeCanvas({
               {formData.signatoryText}
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

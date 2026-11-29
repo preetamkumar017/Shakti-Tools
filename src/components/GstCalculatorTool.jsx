@@ -59,7 +59,7 @@ export default function GstCalculatorTool() {
   const halfRate = (rate / 2).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 
   return (
-    <div className="tool-view-container" style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
+    <div className="tool-page" style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
       <div style={{ marginBottom: '24px' }}>
         <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span>🧮</span> Indian GST & Business Profit Margin Calculator
@@ -177,11 +177,11 @@ export default function GstCalculatorTool() {
                   <TaxSplitRows t={fwd} interState={interState} rate={rate} halfRate={halfRate} f={f} prefix="" />
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Total GST Tax Amount:</span>
-                    <strong style={{ color: '#f59e0b' }}>₹ {f(fwd.tax)}</strong>
+                    <strong style={{ color: 'var(--c-warning)' }}>₹ {f(fwd.tax)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 0', borderTop: '2px solid var(--primary)', marginTop: '8px', fontSize: '18px' }}>
                     <span style={{ fontWeight: '800' }}>Gross Amount (Payable):</span>
-                    <strong style={{ color: '#10b981', fontFamily: "'JetBrains Mono', monospace" }}>
+                    <strong style={{ color: 'var(--c-success)', fontFamily: "'JetBrains Mono', monospace" }}>
                       ₹ {f(fwd.gross)}
                     </strong>
                   </div>
@@ -195,11 +195,11 @@ export default function GstCalculatorTool() {
                   <TaxSplitRows t={rev} interState={interState} rate={rate} halfRate={halfRate} f={f} prefix="Extracted " />
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-glass)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Total Embedded Tax:</span>
-                    <strong style={{ color: '#f59e0b' }}>₹ {f(rev.tax)}</strong>
+                    <strong style={{ color: 'var(--c-warning)' }}>₹ {f(rev.tax)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 0', borderTop: '2px solid var(--primary)', marginTop: '8px', fontSize: '18px' }}>
                     <span style={{ fontWeight: '800' }}>Actual Net Base Price:</span>
-                    <strong style={{ color: '#10b981', fontFamily: "'JetBrains Mono', monospace" }}>
+                    <strong style={{ color: 'var(--c-success)', fontFamily: "'JetBrains Mono', monospace" }}>
                       ₹ {f(rev.base)}
                     </strong>
                   </div>
@@ -279,10 +279,10 @@ export default function GstCalculatorTool() {
 
             <div style={{ background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '8px', padding: '16px', marginBottom: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: '700', color: '#60a5fa' }}>Option A: Gross Margin ({mp}%)</span>
+                <span style={{ fontWeight: '700', color: 'var(--c-info)' }}>Option A: Gross Margin ({mp}%)</span>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>% of Selling Price</span>
               </div>
-              <div style={{ fontSize: '22px', fontWeight: '800', color: '#10b981', margin: '6px 0', fontFamily: "'JetBrains Mono', monospace" }}>
+              <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--c-success)', margin: '6px 0', fontFamily: "'JetBrains Mono', monospace" }}>
                 {marginValid ? `₹ ${f(sellingPriceMargin)}` : '—'}
               </div>
               <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -292,10 +292,10 @@ export default function GstCalculatorTool() {
 
             <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '8px', padding: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: '700', color: '#34d399' }}>Option B: Cost Markup ({mp}%)</span>
+                <span style={{ fontWeight: '700', color: 'var(--c-success)' }}>Option B: Cost Markup ({mp}%)</span>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>% on Cost Price</span>
               </div>
-              <div style={{ fontSize: '22px', fontWeight: '800', color: '#34d399', margin: '6px 0', fontFamily: "'JetBrains Mono', monospace" }}>
+              <div style={{ fontSize: '22px', fontWeight: '800', color: 'var(--c-success)', margin: '6px 0', fontFamily: "'JetBrains Mono', monospace" }}>
                 ₹ {f(sellingPriceMarkup)}
               </div>
               <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -315,7 +315,7 @@ function TaxSplitRows({ t, interState, rate, halfRate, f, prefix }) {
     return (
       <div style={row}>
         <span style={{ color: 'var(--text-muted)' }}>{prefix}IGST ({rate}%):</span>
-        <span style={{ color: '#38bdf8' }}>₹ {f(t.igst)}</span>
+        <span style={{ color: 'var(--c-info)' }}>₹ {f(t.igst)}</span>
       </div>
     );
   }
@@ -323,11 +323,11 @@ function TaxSplitRows({ t, interState, rate, halfRate, f, prefix }) {
     <>
       <div style={row}>
         <span style={{ color: 'var(--text-muted)' }}>{prefix}CGST ({halfRate}%):</span>
-        <span style={{ color: '#38bdf8' }}>₹ {f(t.cgst)}</span>
+        <span style={{ color: 'var(--c-info)' }}>₹ {f(t.cgst)}</span>
       </div>
       <div style={row}>
         <span style={{ color: 'var(--text-muted)' }}>{prefix}SGST / UTGST ({halfRate}%):</span>
-        <span style={{ color: '#38bdf8' }}>₹ {f(t.sgst)}</span>
+        <span style={{ color: 'var(--c-info)' }}>₹ {f(t.sgst)}</span>
       </div>
     </>
   );

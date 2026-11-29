@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useConfirm, useToast } from './FeedbackProvider';
-import { printA4 } from '../../utils/print';
+import { printA4, PRINT_DOC_EVENT } from '../../utils/print';
 import { GST_LEGACY_RATES, GST_SLABS, GST_SPECIAL_RATES } from '../../utils/gstMath';
 import { validateGstin } from '../../utils/gstStates';
 
@@ -49,6 +49,15 @@ export function DocActions({ docName, setData, makeSample, makeBlank, getPrintWa
     printA4();
   };
 
+  // The top bar's Print button goes through the same checks.
+  const onPrintRef = useRef(onPrint);
+  onPrintRef.current = onPrint;
+  useEffect(() => {
+    const handler = () => onPrintRef.current();
+    window.addEventListener(PRINT_DOC_EVENT, handler);
+    return () => window.removeEventListener(PRINT_DOC_EVENT, handler);
+  }, []);
+
   return (
     <div className="doc-actions">
       <button type="button" className="btn btn-secondary btn-sm" onClick={onClear} title="Empty all fields and delete saved details">
@@ -56,9 +65,6 @@ export function DocActions({ docName, setData, makeSample, makeBlank, getPrintWa
       </button>
       <button type="button" className="btn btn-secondary btn-sm" onClick={onSample} title="Load demo data">
         📄 Sample
-      </button>
-      <button type="button" className="btn btn-primary btn-sm" onClick={onPrint}>
-        🖨️ Print / Save PDF
       </button>
     </div>
   );
@@ -120,4 +126,59 @@ export function GstinHint({ value, optional }) {
   if (res.empty) return optional ? null : <p className="field-hint-warn">GSTIN is empty.</p>;
   if (res.valid) return <p className="field-hint-ok">✓ Valid GSTIN</p>;
   return <p className="field-hint-warn">{res.message}</p>;
+}
+
+/**
+ * One line item in the Invoice / Quotation / Challan editors:
+ * description on the first line, small labelled fields below.
+ * fields: [{ key, label, type: 'text' | 'number' | 'gst', min?, step?, placeholder? }]
+ */
+export function ItemRow({ index, item, fields, onChange, onRemove, canRemove }) {
+  const n = index + 1;
+  return (
+    <div className="item-row">
+      <div className="item-row-head">
+        <span className="item-no" aria-hidden="true">{n}</span>
+        <input
+          type="text"
+          className="form-input item-desc"
+          placeholder="Item / service description"
+          aria-label={`Item ${n} description`}
+          value={item.desc}
+          onChange={(e) => onChange('desc', e.target.value)}
+        />
+        <button
+          type="button"
+          className="item-remove"
+          onClick={onRemove}
+          disabled={!canRemove}
+          title={canRemove ? 'Remove item' : 'At least one item is needed'}
+          aria-label={`Remove item ${n}`}
+        >
+          🗑️
+        </button>
+      </div>
+      <div className="item-fields">
+        {fields.map((f) => (
+          <label key={f.key} className={`item-field item-field-${f.key}`}>
+            <span>{f.label}</span>
+            {f.type === 'gst' ? (
+              <GstRateSelect value={item[f.key]} onChange={(v) => onChange(f.key, v)} aria-label={`Item ${n} GST rate`} />
+            ) : (
+              <input
+                className="form-input"
+                type={f.type}
+                min={f.min}
+                step={f.step}
+                inputMode={f.type === 'number' ? 'decimal' : undefined}
+                placeholder={f.placeholder}
+                value={item[f.key]}
+                onChange={(e) => onChange(f.key, e.target.value)}
+              />
+            )}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
 }

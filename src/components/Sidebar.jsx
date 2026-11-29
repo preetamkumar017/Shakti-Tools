@@ -4,16 +4,16 @@ import logoMark from '../assets/brand/logo-mark-96.png';
 
 export const TOOLS_CONFIG = [
   { id: 'dashboard', name: 'Dashboard Overview', icon: '🏠', section: 'main', badge: 'Hub' },
-  { id: 'cheque', name: 'Cheque Printer', icon: '🖋️', section: 'banking', badge: 'v1.0 Pro' },
-  { id: 'receipt', name: 'Cash Receipt Maker', icon: '💰', section: 'banking', badge: 'Ready' },
-  { id: 'calculator', name: 'GST & Margin Calc', icon: '🧮', section: 'banking', badge: 'Ready' },
-  { id: 'converter', name: 'Number Words & Till', icon: '🔤', section: 'banking', badge: 'Ready' },
+  { id: 'cheque', name: 'Cheque Printer', icon: '🖋️', section: 'banking', badge: '' },
+  { id: 'receipt', name: 'Cash Receipt Maker', icon: '💰', section: 'banking', badge: '' },
+  { id: 'calculator', name: 'GST & Margin Calc', icon: '🧮', section: 'banking', badge: '' },
+  { id: 'converter', name: 'Number Words & Till', icon: '🔤', section: 'banking', badge: '' },
   { id: 'bank-statement', name: 'Bank Statement Converter', icon: '🏦', section: 'banking', badge: 'NEW' },
 
-  { id: 'invoice', name: 'GST Tax Invoice', icon: '🧾', section: 'commercial', badge: 'Ready' },
-  { id: 'quotation', name: 'Quotation / Estimate', icon: '📋', section: 'commercial', badge: 'Ready' },
-  { id: 'challan', name: 'Delivery Challan', icon: '🚚', section: 'commercial', badge: 'Ready' },
-  { id: 'salary', name: 'Salary Slip Maker', icon: '📑', section: 'commercial', badge: 'Ready' },
+  { id: 'invoice', name: 'GST Tax Invoice', icon: '🧾', section: 'commercial', badge: '' },
+  { id: 'quotation', name: 'Quotation / Estimate', icon: '📋', section: 'commercial', badge: '' },
+  { id: 'challan', name: 'Delivery Challan', icon: '🚚', section: 'commercial', badge: '' },
+  { id: 'salary', name: 'Salary Slip Maker', icon: '📑', section: 'commercial', badge: '' },
 
   { id: 'privacy', name: 'Privacy & Your Data', icon: '🔒', section: 'legal' },
   { id: 'terms', name: 'Terms of Use', icon: '📄', section: 'legal' },
@@ -98,9 +98,11 @@ export default function Sidebar({
                 <NavLink id={t.id} active={activeTool === t.id} onSelect={onSelectTool}>
                   <span className="nav-icon" aria-hidden="true">{t.icon}</span>
                   <span>{t.name}</span>
-                  <span className={`nav-badge ${activeTool === t.id ? 'badge-active' : ''}`}>
-                    {t.badge}
-                  </span>
+                  {t.badge && (
+                    <span className={`nav-badge ${activeTool === t.id ? 'badge-active' : ''}`}>
+                      {t.badge}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}
@@ -116,9 +118,11 @@ export default function Sidebar({
                 <NavLink id={t.id} active={activeTool === t.id} onSelect={onSelectTool}>
                   <span className="nav-icon" aria-hidden="true">{t.icon}</span>
                   <span>{t.name}</span>
-                  <span className={`nav-badge ${activeTool === t.id ? 'badge-active' : ''}`}>
-                    {t.badge}
-                  </span>
+                  {t.badge && (
+                    <span className={`nav-badge ${activeTool === t.id ? 'badge-active' : ''}`}>
+                      {t.badge}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

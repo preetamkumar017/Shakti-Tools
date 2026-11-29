@@ -44,7 +44,14 @@
   /* ==========================================
      1. PHYSICAL CHEQUE LEAF PRINTING
      ========================================== */
+  /* The on-screen preview may be scaled to fit; print is always at true size. */
+  .cheque-scale {
+    width: auto !important;
+    height: auto !important;
+  }
+
   .cheque-leaf {
+    transform: none !important;
     position: absolute !important;
     background: transparent !important;
     box-shadow: none !important;

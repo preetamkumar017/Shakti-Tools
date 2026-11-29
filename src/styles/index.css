@@ -1516,7 +1516,9 @@ a.nav-item { text-decoration: none; color: inherit; }
 /* Phones / narrow tablets: stack the 2-column calculator & converter grids */
 @media (max-width: 768px) {
   .tool-view-container [style*="grid-template-columns: 1.2fr 1fr"],
-  .tool-view-container [style*="grid-template-columns: 1fr 1fr"] {
+  .tool-view-container [style*="grid-template-columns: 1fr 1fr"],
+  .tool-page [style*="grid-template-columns: 1.2fr 1fr"],
+  .tool-page [style*="grid-template-columns: 1fr 1fr"] {
     grid-template-columns: 1fr !important;
   }
   .doc-actions { width: 100%; }
@@ -1655,3 +1657,87 @@ a.nav-item { text-decoration: none; color: inherit; }
   .card-header { flex-wrap: wrap; gap: 8px; }
 }
 @media (max-width: 768px) { .canvas-toolbar { flex-wrap: wrap; gap: 8px; } }
+
+/* ==========================================
+   THEME TOKENS (UI accents that must stay readable in both themes)
+   ========================================== */
+:root {
+  --c-info: #38bdf8;
+  --c-success: #34d399;
+  --c-warning: #fbbf24;
+  --bg-inset: rgba(0, 0, 0, 0.22);
+}
+[data-theme="light"] {
+  --c-info: #0369a1;
+  --c-success: #047857;
+  --c-warning: #b45309;
+  --bg-inset: #f1f5f9;
+}
+
+/* Dashboard hero is a dark brand banner in both themes: scope dark-theme text colours inside it. */
+.dashboard-hero { --text-main: #f3f4f6; --text-muted: #cbd5e1; --text-dim: #94a3b8; --border-glass: rgba(255, 255, 255, 0.1); }
+[data-theme="light"] .dashboard-hero { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important; border-color: transparent !important; }
+
+/* Single-column tool pages (GST calculator, number to words) */
+.tool-page { display: block; }
+@media (max-width: 1100px) {
+  .tool-page [style*="grid-template-columns: 1.2fr 1fr"] { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Editor/preview split: a little wider editor, and 3-column rows that adapt */
+.tool-view-container { grid-template-columns: minmax(0, 500px) minmax(0, 1fr); }
+@media (max-width: 1280px) { .tool-view-container { grid-template-columns: minmax(0, 1fr); } }
+.tool-editor-pane .form-grid-3 { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.tool-editor-pane .form-grid-3 > .form-group[style*="span 3"] { grid-column: 1 / -1 !important; }
+
+/* Line items (Invoice / Quotation / Challan editors) */
+.item-row {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item-row-head { display: flex; align-items: center; gap: 8px; }
+.item-no {
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 700; color: var(--primary); background: var(--primary-glow);
+}
+.item-desc { flex: 1; min-width: 0; }
+.item-remove {
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass); background: transparent; cursor: pointer; font-size: 15px;
+}
+.item-remove:hover:not(:disabled) { border-color: var(--accent-rose); background: rgba(244, 63, 94, 0.1); }
+.item-remove:disabled { opacity: 0.35; cursor: not-allowed; }
+.item-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 8px; }
+.item-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.item-field > span { font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); }
+.item-field .form-input { padding: 7px 9px; font-size: 13px; min-width: 0; }
+.item-field-packages { grid-column: span 2; }
+
+/* Sidebar & headers polish */
+.nav-badge { white-space: nowrap; }
+.pane-header { flex-wrap: wrap; gap: 12px; }
+.pane-header > div:first-child { min-width: 0; flex: 1 1 220px; }
+
+/* Cheque studio: the canvas column must not grow to the cheque's size (so it can scale to fit) */
+.workspace-layout { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); }
+.workspace-layout > * { min-width: 0; }
+@media (max-width: 1200px) { .workspace-layout { grid-template-columns: minmax(0, 1fr); } }
+.canvas-toolbar { flex-wrap: wrap; gap: 8px; }
+.canvas-container { justify-content: center; }
+[data-theme="light"] .badge-active { color: #047857; background: rgba(16, 185, 129, 0.14); }
+
+/* Phone polish: cheque studio and line items */
+@media (max-width: 768px) {
+  .canvas-toolbar .dimension-badge { display: none; } /* the same size is shown under the cheque */
+  .toolbar-group { flex-wrap: wrap; gap: 8px; }
+  .canvas-container { min-height: 0; padding: 14px; }
+}
+@media (max-width: 480px) {
+  .item-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

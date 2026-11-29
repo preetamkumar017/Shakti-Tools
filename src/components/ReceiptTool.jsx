@@ -97,8 +97,8 @@ export default function ReceiptTool() {
                 value={data.voucherType}
                 onChange={(e) => update('voucherType', e.target.value)}
               >
-                <option value="receipt">📥 Cash / Payment Receipt (रसीद)</option>
-                <option value="payment">📤 Payment Voucher (भुगतान वाउचर)</option>
+                <option value="receipt">📥 Receipt (रसीद)</option>
+                <option value="payment">📤 Payment Voucher</option>
               </select>
             </div>
             <div className="form-group">
@@ -332,7 +332,7 @@ export default function ReceiptTool() {
             </div>
 
             {/* Bottom Row: Amount Box, Revenue Stamp & Signatures */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
               {/* Big Amount Box */}
               <div style={{ border: '2px solid #0f172a', padding: '8px 18px', borderRadius: '6px', background: '#f8fafc', display: 'inline-flex', alignItems: 'baseline', gap: '8px' }}>
                 <span style={{ fontSize: '14px', fontWeight: '800', color: '#475569' }}>₹</span>

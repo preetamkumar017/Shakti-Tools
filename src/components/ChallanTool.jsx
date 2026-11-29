@@ -2,7 +2,7 @@ import React from 'react';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { todayLocalISO, formatDateIN } from '../utils/dates';
 import { parseAmount } from '../utils/gstMath';
-import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstinHint } from './ui/DocParts';
+import { DocActions, StorageNote, SampleBanner, SampleWatermark, GstinHint, ItemRow } from './ui/DocParts';
 
 const SAMPLE_CONSIGNOR_GSTIN = '07AAAAA0000A1Z5';
 
@@ -191,15 +191,21 @@ export default function ChallanTool() {
             <button className="btn btn-secondary btn-sm" onClick={addItem}>➕ Add Item</button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {data.items.map((it) => (
-              <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr 2fr auto', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '6px' }}>
-                <input type="text" placeholder="Description" className="form-input" value={it.desc} onChange={(e) => updateItem(it.id, 'desc', e.target.value)} />
-                <input type="text" placeholder="HSN" className="form-input" value={it.hsn} onChange={(e) => updateItem(it.id, 'hsn', e.target.value)} />
-                <input type="number" placeholder="Qty" aria-label="Quantity" min="0" step="any" className="form-input" value={it.qty} onChange={(e) => updateItem(it.id, 'qty', e.target.value)} />
-                <input type="text" placeholder="Unit" className="form-input" value={it.unit} onChange={(e) => updateItem(it.id, 'unit', e.target.value)} />
-                <input type="text" placeholder="Packaging (e.g. 2 Boxes)" className="form-input" value={it.packages} onChange={(e) => updateItem(it.id, 'packages', e.target.value)} />
-                <button type="button" onClick={() => removeItem(it.id)} aria-label="Remove item" title="Remove item" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>🗑️</button>
-              </div>
+            {data.items.map((it, idx) => (
+              <ItemRow
+                key={it.id}
+                index={idx}
+                item={it}
+                canRemove={data.items.length > 1}
+                onChange={(field, val) => updateItem(it.id, field, val)}
+                onRemove={() => removeItem(it.id)}
+                fields={[
+                  { key: 'hsn', label: 'HSN', type: 'text' },
+                  { key: 'qty', label: 'Qty', type: 'number', min: '0', step: 'any' },
+                  { key: 'unit', label: 'Unit', type: 'text' },
+                  { key: 'packages', label: 'Packaging', type: 'text', placeholder: 'e.g. 2 Boxes' }
+                ]}
+              />
             ))}
           </div>
         </div>

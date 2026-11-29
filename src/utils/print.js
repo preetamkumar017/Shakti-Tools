@@ -27,3 +27,6 @@ export function printWithPageStyle(css, { delay = 0 } = {}) {
 }
 
 export const printA4 = () => printWithPageStyle(A4_PAGE_CSS);
+
+/** Fired by the top bar's Print button; the open document tool runs its checks, then prints. */
+export const PRINT_DOC_EVENT = 'shakti:print-doc';

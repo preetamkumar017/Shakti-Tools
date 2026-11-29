@@ -59,7 +59,7 @@ export default function WordsConverterTool() {
   };
 
   return (
-    <div className="tool-view-container" style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
+    <div className="tool-page" style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
       <div style={{ marginBottom: '24px' }}>
         <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span>🔤</span> Number to Indian Words & Cash Denomination Counter
@@ -98,7 +98,7 @@ export default function WordsConverterTool() {
 
             <div style={{ background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '8px', padding: '16px', marginBottom: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#60a5fa' }}>Standard Banking Words Format:</span>
+                <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--c-info)' }}>Standard Banking Words Format:</span>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -114,19 +114,19 @@ export default function WordsConverterTool() {
             </div>
 
             {/* Cheque 2-Line Split */}
-            <div style={{ background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-glass)', borderRadius: '8px', padding: '14px' }}>
+            <div style={{ background: 'var(--bg-inset)', border: '1px solid var(--border-glass)', borderRadius: '8px', padding: '14px' }}>
               <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
                 Cheque Leaf 2-Line Print Split:
               </span>
               <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--bg-glass)', padding: '6px 10px', borderRadius: '4px' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Line 1:</span>
-                  <strong style={{ color: '#38bdf8' }}>{wordsSplit.line1 || '—'}</strong>
+                  <strong style={{ color: 'var(--c-info)' }}>{wordsSplit.line1 || '—'}</strong>
                 </div>
                 {wordsSplit.line2 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--bg-glass)', padding: '6px 10px', borderRadius: '4px' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Line 2:</span>
-                    <strong style={{ color: '#38bdf8' }}>{wordsSplit.line2}</strong>
+                    <strong style={{ color: 'var(--c-info)' }}>{wordsSplit.line2}</strong>
                   </div>
                 )}
               </div>
@@ -148,8 +148,8 @@ export default function WordsConverterTool() {
               const count = denominations[denom] || 0;
               const subtotal = denom * count;
               return (
-                <div key={denom} style={{ display: 'grid', gridTemplateColumns: '80px 1fr 100px', gap: '10px', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '6px 10px', borderRadius: '6px' }}>
-                  <span style={{ fontWeight: '800', color: '#10b981', fontFamily: "'JetBrains Mono', monospace" }}>
+                <div key={denom} style={{ display: 'grid', gridTemplateColumns: '80px 1fr 100px', gap: '10px', alignItems: 'center', background: 'var(--bg-inset)', padding: '6px 10px', borderRadius: '6px' }}>
+                  <span style={{ fontWeight: '800', color: 'var(--c-success)', fontFamily: "'JetBrains Mono', monospace" }}>
                     ₹ {denom} ×
                   </span>
                   <input
@@ -175,7 +175,7 @@ export default function WordsConverterTool() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total Notes: {totalCashNotes} Pcs</span>
-                <div style={{ fontSize: '20px', fontWeight: '800', color: '#10b981', fontFamily: "'JetBrains Mono', monospace" }}>
+                <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--c-success)', fontFamily: "'JetBrains Mono', monospace" }}>
                   ₹ {totalCashAmount.toLocaleString('en-IN')}/-
                 </div>
               </div>

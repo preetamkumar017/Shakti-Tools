@@ -26,7 +26,7 @@ export default function DashboardView({
       icon: '🧾',
       color: '#06b6d4',
       badge: 'GST Ready',
-      features: ['Auto Intra (CGST+SGST) vs Inter (IGST)', 'HSN/SAC Codes & 0-28% Slabs', 'Auto-Words & Bank QR Details', 'A4 Print / Save PDF'],
+      features: ['Auto Intra (CGST+SGST) vs Inter (IGST)', 'HSN/SAC Codes & 0–40% GST Slabs', 'Auto-Words & Bank QR Details', 'A4 Print / Save PDF'],
       actionText: 'Create GST Invoice'
     },
     receipt: {
@@ -360,16 +360,17 @@ export default function DashboardView({
 
       {/* Suggested Future Roadmap Showcase */}
       <div
+        className="dashboard-roadmap"
         style={{
           marginTop: '36px',
-          background: 'rgba(17, 24, 39, 0.4)',
+          background: 'var(--bg-glass)',
           border: '1px dashed var(--border-glass)',
           borderRadius: '16px',
           padding: '24px',
           textAlign: 'center'
         }}
       >
-        <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', color: '#60a5fa', letterSpacing: '0.8px' }}>
+        <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--c-info)', letterSpacing: '0.8px' }}>
           💡 Upcoming Tools Expansion Roadmap
         </span>
         <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-main)', marginTop: '4px', marginBottom: '8px' }}>
@@ -379,12 +380,12 @@ export default function DashboardView({
           Bank Deposit Slip (बैंक जमा पर्ची), RTGS/NEFT Form Auto-Filler, Official Company Letterhead, Purchase Order (PO), and QR/Barcode Asset Label Generator.
         </p>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.06)' }}>💳 Bank Pay-in Slip</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.06)' }}>📄 RTGS / NEFT Form</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.06)' }}>📝 Company Letterhead</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.06)' }}>🛍️ Purchase Order (PO)</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.06)' }}>🏠 Rent Receipt (HRA)</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.06)' }}>🏷️ Barcode / QR Label</span>
+          <span className="badge" style={{ background: 'var(--bg-glass)', color: 'var(--text-main)' }}>💳 Bank Pay-in Slip</span>
+          <span className="badge" style={{ background: 'var(--bg-glass)', color: 'var(--text-main)' }}>📄 RTGS / NEFT Form</span>
+          <span className="badge" style={{ background: 'var(--bg-glass)', color: 'var(--text-main)' }}>📝 Company Letterhead</span>
+          <span className="badge" style={{ background: 'var(--bg-glass)', color: 'var(--text-main)' }}>🛍️ Purchase Order (PO)</span>
+          <span className="badge" style={{ background: 'var(--bg-glass)', color: 'var(--text-main)' }}>🏠 Rent Receipt (HRA)</span>
+          <span className="badge" style={{ background: 'var(--bg-glass)', color: 'var(--text-main)' }}>🏷️ Barcode / QR Label</span>
         </div>
       </div>
     </div>
