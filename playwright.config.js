@@ -19,7 +19,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: BASE_URL || 'http://localhost:4173',
+    baseURL: BASE_URL || 'http://localhost:4317',
     timezoneId: 'Asia/Kolkata',
     locale: 'en-IN',
     trace: 'retain-on-failure'
@@ -28,8 +28,8 @@ export default defineConfig({
   webServer: BASE_URL
     ? undefined
     : {
-        command: 'npx vite preview --port 4173 --strictPort',
-        url: 'http://localhost:4173',
+        command: 'npx vite preview --port 4317 --strictPort',
+        url: 'http://localhost:4317',
         reuseExistingServer: !process.env.CI,
         timeout: 60_000
       }
