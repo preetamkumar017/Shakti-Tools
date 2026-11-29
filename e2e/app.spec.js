@@ -91,7 +91,8 @@ test('works offline after the first visit (service worker)', async ({ page, cont
   await context.setOffline(true);
   await page.goto('/salary'); // never visited — served from the cached app shell
   await expect(page.getByText('Net Salary Payable')).toBeVisible();
-  await page.goto('/invoice');
+  // Navigate inside the app (same document), as a user would, so a leftover cheque style would still be present
+  await page.locator('#sidebar').getByRole('link', { name: /GST Tax Invoice/ }).click();
   await expect(page.getByText('TAX INVOICE', { exact: true })).toBeVisible();
   await context.setOffline(false);
 });
@@ -154,8 +155,14 @@ test('after a cheque print, an invoice still prints on A4', async ({ page }) => 
   await page.goto('/cheque');
   await page.getByRole('button', { name: /Print Cheque/ }).click();
   await expect.poll(() => page.evaluate(() => window.__prints.length)).toBe(1);
-  await page.goto('/invoice');
+  // Navigate inside the app (same document), as a user would, so a leftover cheque style would still be present
+  await page.locator('#sidebar').getByRole('link', { name: /GST Tax Invoice/ }).click();
+  await expect(page.getByText('TAX INVOICE', { exact: true })).toBeVisible();
   await page.locator('.top-navbar').getByRole('button', { name: /Print \/ Save PDF/ }).click();
+  // The top-bar Print runs the document's checks (sample data → confirmation first)
+  await expect(page.getByRole('alertdialog')).toContainText('Check before printing');
+  await page.getByRole('button', { name: 'Print anyway' }).click();
+  await expect.poll(() => page.evaluate(() => window.__prints.length)).toBe(2);
   const css = await page.evaluate(() => window.__prints.at(-1));
   expect(css).toContain('size: A4');
 });
