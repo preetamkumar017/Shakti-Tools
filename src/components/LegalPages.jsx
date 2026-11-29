@@ -5,10 +5,10 @@ import { clearAllAppData } from '../utils/safeStorage';
 /*
  * DRAFT legal text — written to describe how this app actually works (everything runs in
  * the browser, no accounts, no uploads). Have it reviewed before relying on it, and fill in
- * the contact details marked [ ].
+ * the contact details below.
  */
 const LAST_UPDATED = '28 November 2026';
-const CONTACT = '[your contact email]';
+const CONTACT = 'shakticodelabs@gmail.com';
 
 function Page({ title, children }) {
   return (
