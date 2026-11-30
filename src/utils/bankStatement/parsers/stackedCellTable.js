@@ -5,18 +5,18 @@
  * narrow column, so one transaction spans many lines:
  *
  *   Txn Date   Value Date  Description  Ref No./Cheque No.  Branch Code   Debit       Credit   Balance
- *   6 Jul      6 Jul       BY           TRANSFER            21495                     11,00,000.  11,00,000.00
+ *   3 Jul      3 Jul       BY           TRANSFER            10001                     12,34,500.  12,59,500.00
  *   2026       2026        TRANSFER-    FROM                                          00
- *                          VENDOR       XXXXXXX0007 …
+ *                          VENDOR       XXXXXXX0012 …
  *
  * Text columns are left-aligned to their header label, and Debit/Credit/Balance are
  * right-aligned to the right edge of their header label. Neighbouring cells can sit closer
- * than a word gap (PDF.js may even return "99922 1,00,000.0" as one item), so cells are
+ * than a word gap (PDF.js may even return "90001 2,50,000.0" as one item), so cells are
  * rebuilt from the original PDF items (`word.parts`) instead of merged words.
  *
  * A row starts at a line with a date fragment in the Txn Date column and runs until the next
  * one, across page breaks. Each cell's pieces are joined top to bottom: dates with a space,
- * amounts with nothing ("11,00,000." + "00"), text by word/character-wrap rules.
+ * amounts with nothing ("12,34,500." + "00"), text by word/character-wrap rules.
  * Nothing is guessed: a row whose amounts do not parse fails validation and is shown to the user.
  */
 import { LINE_KIND } from '../constants.js';
@@ -75,7 +75,7 @@ function buildColumns(header, layout) {
 
 /**
  * Cut an item into cell pieces. PDF.js may return neighbouring cells as one item
- * ("99922 1,00,000.0" = Branch Code + Debit, "11,00,000. 11,25,000.00" = Credit + Balance,
+ * ("90001 2,50,000.0" = Branch Code + Debit, "12,34,500. 12,59,500.00" = Credit + Balance,
  * "2026 TRANSFER-" = Value Date + Description). An item that stays inside one text column is
  * kept whole; otherwise it is split into tokens: the first token is anchored at the item's
  * left edge, the last at its right edge, and each token goes to its column. A number goes to
