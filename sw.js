@@ -14,8 +14,8 @@
  *
  * Emergency off switch: replace this file with one that calls self.registration.unregister().
  */
-const BUILD = "2026-11-29-imbf0e";
-const PRECACHE = ["/assets/BankStatementTool-w63oNQj5.js","/assets/ChallanTool-DoaSt_uv.js","/assets/DocParts-CICp-Xir.js","/assets/GstCalculatorTool-IxIjFrdB.js","/assets/InvoiceTool-BBqI_Ryt.js","/assets/LegalPages-Cn5bu0oj.js","/assets/QuotationTool-BKZ-ybY6.js","/assets/ReceiptTool-CC7H7aJ_.js","/assets/SalarySlipTool-CyV8EMmJ.js","/assets/WordsConverterTool-CVbqnCnP.js","/assets/index-C6F-7oHX.js","/assets/index-DX3HKGAU.css"];
+const BUILD = "2026-11-30-zf6mfx";
+const PRECACHE = ["/assets/BankStatementTool-odijR2oj.js","/assets/ChallanTool-Dxwjdlpa.js","/assets/DocParts-YU2Q1JLK.js","/assets/GstCalculatorTool-BiYYCNDn.js","/assets/InvoiceTool-oKzYec45.js","/assets/LegalPages-B7BwXzrF.js","/assets/QuotationTool-DIqZYFhn.js","/assets/ReceiptTool-BoPzIb1g.js","/assets/SalarySlipTool-DqKziJdj.js","/assets/WordsConverterTool-BnCOysZO.js","/assets/index-DX3HKGAU.css","/assets/index-DYfh1BzV.js"];
 const PAGES = `pages-${BUILD}`;
 const STATIC = `static-${BUILD}`;
 const ASSETS = 'assets-v1';
