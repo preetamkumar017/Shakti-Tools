@@ -6,8 +6,8 @@ import { getSettings, saveSettings } from '../../utils/bankStatement/storage.js'
 const DEFAULTS = {
   company: '',
   bankLedger: '',
-  debitLedger: 'Bank Suspense',
-  creditLedger: 'Bank Suspense',
+  debitLedger: 'Suspense',
+  creditLedger: 'Suspense',
   paymentType: 'Payment',
   receiptType: 'Receipt',
   rulesText: '',
@@ -16,7 +16,9 @@ const DEFAULTS = {
 
 export default function TallyExport({ transactions, statusById, statementStatus, bankShortName, fileBase, onMessage }) {
   const [o, setO] = useState(() => {
-    const saved = getSettings().tally || {};
+    const saved = { ...(getSettings().tally || {}) };
+    // "Bank Suspense" was the earlier default; settings saved with it move to the new default.
+    for (const k of ['debitLedger', 'creditLedger']) if (saved[k] === 'Bank Suspense') saved[k] = DEFAULTS[k];
     return { ...DEFAULTS, bankLedger: bankShortName ? `${bankShortName} Bank` : '', ...saved };
   });
   const set = (k, v) => {
