@@ -237,7 +237,7 @@ export function bobLoanLike() {
 
 // ---------------------------------------------------------------------------
 // SBI online account statement, stacked-cell layout: every cell wraps inside its own
-// narrow column ("6 Jul" / "2026", "11,00,000." / "00"), header split over three lines,
+// narrow column ("3 Jul" / "2026", "12,34,500." / "00"), header split over three lines,
 // Branch Code + Debit sometimes printed as ONE PDF item, rows continue across pages.
 export function sbiStackedLike() {
   const H = 12;
