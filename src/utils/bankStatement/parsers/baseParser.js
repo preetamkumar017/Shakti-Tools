@@ -298,9 +298,9 @@ export function createTableParser(config) {
   const aliases = mergeAliases(config.extraAliases);
   const nameRes = (config.nameKeywords || []).map((k) => new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'), 'i'));
   const ifscRe = config.ifscPrefix ? new RegExp(`\\b${config.ifscPrefix}0[A-Z0-9]{6}\\b`, 'i') : null;
-  // IFSC printed next to an "IFSC" label identifies the account's own branch; a bare
+  // IFSC printed next to an "IFSC" / "IFS Code" label identifies the account's own branch; a bare
   // IFSC can just as well be a counter-party inside a narration.
-  const ifscLabelRe = config.ifscPrefix ? new RegExp(`IFSC[^A-Za-z0-9\\n]{0,4}(?:code)?[^A-Za-z0-9\\n]{0,6}${config.ifscPrefix}0[A-Z0-9]{6}\\b`, 'i') : null;
+  const ifscLabelRe = config.ifscPrefix ? new RegExp(`\\bIFSC?[^A-Za-z0-9\\n]{0,4}(?:code)?[^A-Za-z0-9\\n]{0,6}${config.ifscPrefix}0[A-Z0-9]{6}\\b`, 'i') : null;
   const otherRes = (config.otherKeywords || []).map((k) => new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
 
   return {

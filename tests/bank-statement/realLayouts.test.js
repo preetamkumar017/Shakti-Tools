@@ -1,10 +1,10 @@
 /**
  * Regression tests on ANONYMISED fixtures that reproduce the layouts of real statements
- * (HDFC, IndusInd, BOB loan). See fixtures/realLayoutFixtures.js.
+ * (HDFC, IndusInd, BOB loan, SBI stacked cells). See fixtures/realLayoutFixtures.js.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hdfcLike, indusindLike, bobLoanLike } from './fixtures/realLayoutFixtures.js';
+import { hdfcLike, indusindLike, bobLoanLike, sbiStackedLike } from './fixtures/realLayoutFixtures.js';
 import { toExtracted } from './helpers.js';
 import { processStatement } from '../../src/utils/bankStatement/processStatement.js';
 import { validateStatement } from '../../src/utils/bankStatement/balanceValidator.js';
@@ -84,6 +84,23 @@ test('BOB loan-like: newest first, "Dr" suffix without space, IFSC-only identifi
   assert.ok(out.transactions.every((t) => t.balance < 0), 'loan balances are Dr (negative)');
 });
 
+test('SBI stacked-cell layout: wrapped dates and amounts, merged branch+debit item, "IFS Code" label, truncated statement', () => {
+  const fx = sbiStackedLike();
+  const out = processStatement(toExtracted(fx.pages), { bankChoice: 'auto' });
+  assert.equal(out.statement.bankId, 'sbi', 'identified from the "IFS Code" label alone');
+  assert.equal(out.statement.maskedAccount.slice(-4), '0001');
+  assert.equal(out.statement.periodFrom, '2026-07-01');
+  assert.equal(out.statement.openingBalance, fx.opening, 'opening from "Balance as on <period start>"');
+  assert.equal(out.statement.closingBalance, null, 'truncated statement has no period closing balance');
+  expectRows(fx, out.transactions);
+  assert.ok(!out.transactions[4].referenceNumber, 'a bare "/" is not a reference');
+  assert.ok(out.report.warnings.some((w) => /first 150 entries/.test(w)), 'truncation is reported');
+  assert.equal(out.report.lineReport.unparsed.length, 0);
+  const v = validateStatement(out.statement, out.transactions);
+  assert.equal(v.running.mismatches, 0);
+  assert.equal(v.counts.failed, 0);
+});
+
 test('real-layout fixtures also survive a PDF round trip through PDF.js', async () => {
   for (const make of [hdfcLike, indusindLike, bobLoanLike]) {
     const fx = make();
@@ -92,4 +109,23 @@ test('real-layout fixtures also survive a PDF round trip through PDF.js', async 
     assert.equal(out.statement.bankId, fx.bankId);
     expectRows(fx, out.transactions);
   }
+});
+
+test('SBI stacked-cell fixture survives a PDF round trip: dates, amounts and balances', async () => {
+  // The test PDF writer makes PDF.js merge neighbouring Description/Ref cells into one item,
+  // which the real SBI PDF does not do, so narration text is checked only in the direct test above.
+  const fx = sbiStackedLike();
+  const ex = await extractPdfText(writePdf(fx.pages), { pdfjsLib: pdfjs });
+  const out = processStatement(ex, { bankChoice: 'auto' });
+  assert.equal(out.statement.bankId, 'sbi');
+  assert.equal(out.transactions.length, fx.expected.length);
+  out.transactions.forEach((t, i) => {
+    const e = fx.expected[i];
+    assert.equal(t.transactionDate, e.date, `#${i} date`);
+    assert.equal(e.type === 'debit' ? t.debit : t.credit, e.amount, `#${i} amount`);
+    assert.equal(t.balance, e.balance, `#${i} balance`);
+  });
+  const v = validateStatement(out.statement, out.transactions);
+  assert.equal(v.running.mismatches, 0);
+  assert.equal(v.counts.failed, 0);
 });

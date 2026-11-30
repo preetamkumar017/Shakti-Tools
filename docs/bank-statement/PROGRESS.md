@@ -80,5 +80,16 @@ Parser status: **HDFC, IndusInd verified** (one statement each); **BOB verified 
 
 **Browser re-run after M11:** 61/61 synthetic checks pass. All 3 real PDFs were auto-detected in the UI (HDFC / IndusInd / BOB) with 0 failed rows and no page errors. The headless profile holding real data was deleted afterwards.
 
+## M13 — SBI stacked-cell layout (2026-11-30)
+A real, password-protected SBI current-account statement (22 pages) failed with "bank not detected" and then "no table header".
+- **Detection:** SBI's PDF never prints the bank name; the only identity is `IFS Code :SBIN…`. The labelled-IFSC rule now accepts "IFS Code" as well as "IFSC".
+- **Layout:** every cell wraps inside its own narrow column ("6 Jul" / "2026", "11,00,000." / "00"), the header spans three lines, and PDF.js can return two cells as one item ("99922 1,00,000.0" = Branch Code + Debit). New `parsers/stackedCellTable.js` rebuilds cells from the original PDF items (`word.parts`, added in `textLayout.js`): text columns by left edge, Debit/Credit/Balance by right edge. Rows continue across page breaks.
+- **SBI parser:** generic engine first; the stacked-cell reader only when the generic engine cannot read the table. Verification is now per layout (`result.layoutVerified`): the stacked layout is verified, SBI's single-line layout is still synthetic-only.
+- **Metadata:** opening balance from "Balance as on <period start> :amount" (only when that date is the period start). SBI's "exceeds 150 entries … Pending Statement" note becomes a warning, and the closing balance is left empty because the file ends before the period does.
+- A bare "/" in the Ref column is SBI's empty placeholder and is not stored as a reference.
+- **Result on the real statement:** 149/149 rows (the PDF has 149 dated rows), 0 failed, 0 unparsed, every running balance matches, opening 0.00 matched. HDFC / IndusInd / BOB results unchanged.
+- **Known limitation:** narration/ref joins are rebuilt from geometry. When a whole word exactly fills the column width, a word wrap looks like a character cut and the two lines are joined without a space (e.g. "…SV4TRANSFER TO"). Amounts, dates and balances are not affected.
+- Tests: new anonymised `sbiStackedLike` fixture (direct + PDF round trip); 103/103 pass. `PARSER_VERSION` 1.2.0.
+
 ## Next action
-Get real samples for SBI, PNB, ICICI (and a BOB savings/current statement). For each: run locally, add an anonymised layout fixture to `realLayoutFixtures.js`, fix any generic engine gaps, then set `verified: true` with a `testedOn` note.
+Get real samples for PNB, ICICI, SBI's other statement formats (and a BOB savings/current statement). For each: run locally, add an anonymised layout fixture to `realLayoutFixtures.js`, fix any generic engine gaps, then set `verified: true` with a `testedOn` note.

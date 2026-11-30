@@ -39,7 +39,7 @@ test('every registered parser exposes the common interface; verified ones say wh
     }
   }
   // Only parsers that passed a real-statement test (see realLayouts.test.js) may be verified.
-  assert.deepEqual(verified.sort(), ['bob', 'hdfc', 'indusind']);
+  assert.deepEqual(verified.sort(), ['bob', 'hdfc', 'indusind', 'sbi']);
 });
 
 test('bank detection uses first page identity', () => {

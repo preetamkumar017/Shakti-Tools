@@ -79,7 +79,9 @@ export function processStatement(extracted, opts = {}) {
     warnings.push(`Closing balance in summary (${closingBalance}) differs from closing row in table (${tClose}).`);
   }
 
-  if (!parser.verified) {
+  // A parser may support several layouts; its result can say whether the layout it read was verified.
+  const verified = typeof result.layoutVerified === 'boolean' ? result.layoutVerified : parser.verified;
+  if (!verified) {
     warnings.unshift(`The ${parser.shortName} parser has not yet been verified against real ${parser.shortName} statements. Check every transaction before using the data.`);
   } else if (parser.testedOn) {
     warnings.unshift(`${parser.shortName} parser tested on: ${parser.testedOn}. Other ${parser.shortName} statement formats may differ — review before use.`);
@@ -91,7 +93,7 @@ export function processStatement(extracted, opts = {}) {
     bankId: parser.id,
     bankName: parser.bankName,
     bankShortName: parser.shortName,
-    parserVerified: parser.verified,
+    parserVerified: verified,
     detectedBankId: detection.best?.id || null,
     maskedAccount: maskAccountNumber(meta.accountNumberRaw),
     accountHolder: meta.accountHolder || '',

@@ -21,18 +21,22 @@ export function mergeItemsIntoWords(items) {
     if (prev) {
       const gap = it.x - prev.xEnd;
       if (gap < h * 0.12 && gap > -h * 0.5) {
+        prev.parts.push({ str: text, x: it.x, xEnd: it.x + it.w });
         prev.text += text;
         prev.xEnd = Math.max(prev.xEnd, it.x + it.w);
         continue;
       }
       if (gap < h * 0.4 && gap >= h * 0.12) {
         // a normal inter-word space inside the same phrase
+        prev.parts.push({ str: text, x: it.x, xEnd: it.x + it.w });
         prev.text += ' ' + text.trimStart();
         prev.xEnd = Math.max(prev.xEnd, it.x + it.w);
         continue;
       }
     }
-    words.push({ text: text, x: it.x, xEnd: it.x + it.w, y: it.y, h });
+    // `parts` keeps the original PDF items, for layouts whose cells sit closer together
+    // than a word gap (see parsers/stackedCellTable.js).
+    words.push({ text: text, x: it.x, xEnd: it.x + it.w, y: it.y, h, parts: [{ str: text, x: it.x, xEnd: it.x + it.w }] });
   }
   for (const w of words) w.text = w.text.replace(/\s+/g, ' ').trim();
   return words.filter((w) => w.text);

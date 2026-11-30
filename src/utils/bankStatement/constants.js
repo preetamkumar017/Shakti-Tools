@@ -3,7 +3,7 @@
  */
 
 // Bump when parsing/normalisation output changes, so older saved drafts can be flagged.
-export const PARSER_VERSION = '1.1.0';
+export const PARSER_VERSION = '1.2.0';
 
 export const STORAGE_KEYS = {
   HISTORY: 'shakti_tools_bank_statement_history',
