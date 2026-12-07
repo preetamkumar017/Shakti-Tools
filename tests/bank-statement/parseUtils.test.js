@@ -17,6 +17,15 @@ test('parseIndianDate: month names and ISO', () => {
   assert.equal(parseIndianDate('2026-11-01'), '2026-11-01');
 });
 
+test('parseIndianDate: year-first with slash or dot (IndusInd "2026/11/30")', () => {
+  assert.equal(parseIndianDate('2026/11/30'), '2026-11-30');
+  assert.equal(parseIndianDate('2026/1/5'), '2026-01-05');
+  assert.equal(parseIndianDate('2026.11.30'), '2026-11-30');
+  assert.equal(parseIndianDate('2026/02/30'), null);
+  assert.equal(parseIndianDate('2026/11-30'), null); // mixed separators
+  assert.ok(looksLikeDateStart('2026/11/30'));
+});
+
 test('parseIndianDate: rejects invalid dates instead of guessing', () => {
   assert.equal(parseIndianDate('31/02/2026'), null);
   assert.equal(parseIndianDate('13/13/2026'), null);

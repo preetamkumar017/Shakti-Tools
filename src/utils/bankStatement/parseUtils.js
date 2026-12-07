@@ -31,8 +31,9 @@ function isValidYMD(y, m, d) {
 const RE_NUMERIC = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4}|\d{2})\b/;
 // Month name: 01-Nov-2026, 01 Nov 2026, 1 November 26, 01Nov2026, 01-NOV-26
 const RE_NAMED = /^(\d{1,2})[\s\-/.]*([A-Za-z]{3,9})[\s\-/.,]*(\d{4}|\d{2})\b/;
-// ISO (some exports): 2026-11-01
-const RE_ISO = /^(\d{4})-(\d{2})-(\d{2})\b/;
+// Year-first (ISO exports, IndusInd "2026/11/30"): 2026-11-01, 2026/11/01, 2026.11.01.
+// Same separator throughout; 4-digit year keeps it distinct from day-first RE_NUMERIC.
+const RE_ISO = /^(\d{4})([/\-.])(\d{1,2})\2(\d{1,2})\b/;
 
 /**
  * Parse an Indian (day-first) date at the start of a string.
@@ -45,7 +46,7 @@ export function parseIndianDate(text) {
 
   let m = s.match(RE_ISO);
   if (m) {
-    const y = +m[1], mo = +m[2], d = +m[3];
+    const y = +m[1], mo = +m[3], d = +m[4];
     return isValidYMD(y, mo, d) ? `${y}-${pad2(mo)}-${pad2(d)}` : null;
   }
   m = s.match(RE_NUMERIC);
